@@ -699,6 +699,54 @@ async function nine(browser){
    console.log('NINE_TICKER_REAL_TIME_VIDEO_PASS '+JSON.stringify(media));
  }finally{await page.close();}
 }
+async function contributorPreview(browser){
+ const page=await browser.newPage({viewport:{width:320,height:780}});
+ const obs=observe(page),external=[];
+ page.on('request',r=>{if(new URL(r.url()).origin!==new URL(origin).origin)external.push(r.url());});
+ try{
+   await page.goto(origin+'/contribute/',{waitUntil:'load',timeout:20000});
+   assert.equal(await page.locator('.devices article').count(),4);
+   const links=await page.locator('.devices a').evaluateAll(items=>items.map(a=>a.href));
+   assert.deepEqual(links,[
+     'https://github.com/HumanLAIer/hl-livestream-pilot/actions/runs/46300727957/artifacts/15326011875',
+     'https://github.com/HumanLAIer/hl-livestream-pilot/actions/runs/46311672246/artifacts/15330491617',
+     'https://github.com/HumanLAIer/hl-livestream-pilot/actions/runs/46311672246/artifacts/15329429258',
+     'https://github.com/HumanLAIer/hl-livestream-pilot/actions/runs/46311451601/artifacts/15329519651']);
+   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Contributor mobile overflow');
+   assert.match(await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content'),/connect-src 'none'/);
+   await page.locator('#generate').click();
+   const first=await page.locator('#preview-url').inputValue();
+   await page.locator('#generate').click();
+   const second=await page.locator('#preview-url').inputValue();
+   assert.notEqual(first,second);
+   const u=new URL(second);
+   assert.equal(u.origin,new URL(origin).origin);
+   assert.equal(u.pathname,'/contribute/session.html');
+   assert.match(u.hash,/^#preview=[0-9a-f]{32}$/);
+   await page.locator('#open').click();
+   assert.equal(await page.locator('#session-status').innerText(),'Ready for preview');
+   await page.locator('#step').click();
+   await page.locator('#step').click();
+   await page.locator('#pause').click();
+   assert.equal(await page.locator('#count').innerText(),'1 of 3');
+   await page.locator('#step').click();
+   await page.locator('#step').click();
+   await page.locator('#step').click();
+   assert.equal(await page.locator('#session-status').innerText(),'Preview complete');
+   assert(await page.locator('#step').isDisabled());
+   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Session mobile overflow');
+   await page.goto(origin+'/contribute/session.html?invalid=1#preview=%3Cscript%3E',{waitUntil:'load',timeout:20000});
+   assert.equal(await page.locator('#session-status').innerText(),'Invalid or missing preview link');
+   assert(await page.locator('#step').isDisabled());
+   await page.setViewportSize({width:1280,height:800});
+   await page.goto(origin+'/contribute/',{waitUntil:'load',timeout:20000});
+   assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Contributor desktop overflow');
+   assert.equal(obs.errors.length,0,JSON.stringify(obs.errors));
+   assert.equal(obs.bad.length,0,JSON.stringify(obs.bad));
+   assert.deepEqual(external,[],'Contributor must not send off-origin requests');
+   console.log('CONTRIBUTOR_PREVIEW_BROWSER_PASS');
+ }finally{await page.close();}
+}
 async function rootPages(browser){
  const page=await browser.newPage({viewport:{width:1366,height:768}});
  const obs=observe(page);
@@ -739,6 +787,7 @@ async function rootPages(browser){
        }
        await mobile(browser);
        await rootPages(browser);
+       await contributorPreview(browser);
      }else if(target==='bakeoff'){
        await nine(browser);
      }else{

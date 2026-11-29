@@ -7,8 +7,9 @@ const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypt
 const root=path.resolve(__dirname,'..');
 const dest=path.join(root,'.pages-build');
 const allow=['index.html','thanks.html','CNAME','.nojekyll','robots.txt','sitemap.xml',
-  'assets','css','js','singlish-compare','streaming-demo','streaming-lab'];
+  'assets','css','js','singlish-compare','streaming-demo','streaming-lab','contribute/index.html','contribute/session.html','contribute/app.js','contribute/style.css'];
 const required=[
+  'contribute/index.html','contribute/session.html','contribute/app.js','contribute/style.css',
   'index.html','CNAME','.nojekyll','streaming-demo/index.html',
   'streaming-demo/app.js','streaming-demo/ux.css',
   'streaming-demo/featured-bootstrap.js','streaming-demo/featured-evidence.js',
@@ -69,7 +70,7 @@ for(const item of required)
 assert.equal(fs.readFileSync(path.join(dest,'CNAME'),'utf8').trim(),'humanlaier.com');
 // A new release always gets a new JavaScript/CSS URL, even when the source
 // HTML or its fixed historical query strings are unchanged.
-for(const page of ['index.html','thanks.html','streaming-demo/index.html',
+for(const page of ['contribute/index.html','contribute/session.html','index.html','thanks.html','streaming-demo/index.html',
                    'streaming-demo/nine-tickers/index.html','streaming-demo/manual-review/index.html','streaming-lab/index.html','streaming-lab/nine-tickers-nov22/index.html','streaming-lab/ten-tickers-nov22/index.html','streaming-lab/coats-guarded-nov22/index.html','streaming-lab/speaker-roles-nov22/index.html','streaming-lab/speaker-roles-persistent-nov22/index.html','streaming-lab/architecture-decision-nov22/index.html','streaming-lab/dsp-analysis-nov22/index.html',
                    'singlish-compare/index.html']){
   const filepath=path.join(dest,page);
@@ -88,7 +89,7 @@ fs.writeFileSync(bootstrap,fs.readFileSync(bootstrap,'utf8')
   .replace(/app\.js\?v=[a-z0-9_.-]+/g,'app.js?release='+releaseSha.slice(0,12)));
 const dspInputs=require('./stage-packed-dsp-audio.cjs').stageDspAudio(root,dest);
 const checks={};
-for(const asset of ['index.html','streaming-demo/index.html',
+for(const asset of ['contribute/index.html','contribute/session.html','contribute/app.js','contribute/style.css','index.html','streaming-demo/index.html',
   'streaming-demo/manual-review/index.html','streaming-demo/manual-review/review.js','streaming-demo/manual-review/review.css','streaming-demo/manual-review/review-data.json','streaming-demo/manual-review/configurations.json',
   'streaming-demo/ux.css','streaming-demo/app.js','streaming-demo/featured-bootstrap.js',
   'streaming-demo/participation-source-asr.js',

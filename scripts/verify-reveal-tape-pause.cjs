@@ -27,13 +27,14 @@ async function setup(){
  const frames=[1,5,9,13,21,29,39].map((time,i)=>({ordinal:i,chunk:0,time,duration:.05,boxes:[]}));const p={start:1,end:39.05,frames};
  const speech=[0,15,30].map((start,i)=>({id:'s'+i,start,end:start+15,baseline:'baseline '+i,research:'research '+i}));
  const label=['a',1,'Fixture card','1','english/test','card','english','Fixture','single_declared_direct_print'];
- const events=frames.slice(0,5).map(f=>({ordinal:f.ordinal,index:0,time:f.time,thumb:f.ordinal,labels:[label,label],agree:true,samples:2,span:1}));
+ const events=frames.slice(0,5).map(f=>({ordinal:f.ordinal,index:0,time:f.time,thumb:f.ordinal,labels:[label,label],agree:true}));
  const model={speech,commercial:events,fleeting:events,thumbs:{cols:16,w:48,h:68}};
  const C={MEDIA:'/video',TOL:.00075,validate:x=>x,seekTarget:f=>f.time+.002,exactFrame:(fs,t)=>fs.find(f=>Math.abs(f.time-t)<.00075)||null,contains:(f,t)=>!!f&&t>=f.time&&t<f.time+f.duration,visibleBoxes:()=>[]};
  const T={speechAt:(d,t)=>d.speech.find(w=>w.start<=t&&t<w.end)};
  const doc={currentScript:{src:'https://example.invalid/app.js'},getElementById:get,createElement:()=>new Node(),createElementNS:()=>new Node()};
  const sandbox={URL,TextDecoder,crypto:crypto.webcrypto,document:doc,location:{href:'https://example.invalid/'},requestAnimationFrame:f=>{rafs.set(++rafId,f);return rafId;},cancelAnimationFrame:id=>rafs.delete(id),fetch:async url=>({ok:true,arrayBuffer:async()=>Buffer.from(JSON.stringify(url.pathname.endsWith('projection.json')?p:{}))}),HLRevealCore:C,HLRevealTickers:T,addEventListener(){}};sandbox.window=sandbox;
  const ctx=vm.createContext(sandbox);vm.runInContext(fs.readFileSync(path.join(dir,'tape-core.js'),'utf8'),ctx);
+ for(const e of events){e.history=[{...e}];e.nomination=sandbox.HLRevealTape.summarizeNominations(e.history);}
  // Only the evidence-admission boundary is stubbed; the real offsetAt,
  // group/visibility functions, UI controller and event handlers execute.
  sandbox.HLRevealTape={...sandbox.HLRevealTape,PIN:crypto.createHash('sha256').update('{}').digest('hex'),makeModel:()=>model};

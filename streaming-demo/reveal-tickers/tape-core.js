@@ -21,12 +21,36 @@
   let agree=0,previous=-1,index=-1;const used=new Set(),seen=new Set();for(const r of d.observations){need(Array.isArray(r)&&r.length===6&&Number.isInteger(r[1])&&Number.isInteger(r[2])&&(r[1]>previous||r[1]===previous&&r[2]>index),'Unordered observation');const k=key(r[1],r[2]),exp=expected.get(k);need(exp&&!seen.has(k)&&r[0]===exp.chunk&&r[5]===exp.thumb,'Wrong observation or crop binding');for(const v of r.slice(3,5)){need(Number.isInteger(v)&&v>=0&&v<a.length,'Unknown candidate index');used.add(v);}need(a[r[3]][4].startsWith('english/')||a[r[3]][4].startsWith('japanese/'),'EN/JA scope mismatch');agree+=r[3]===r[4];seen.add(k);previous=r[1];index=r[2];}
   need(agree===181&&used.size===a.length&&seen.size===expected.size,'Candidate scope/asset closure mismatch');return d;
  }
+ // Nomination history is descriptive; no vote, acceptance, or inference from agreement.
+ function summarizeNominations(history){
+  need(Array.isArray(history)&&history.length>0,'Missing nomination history');
+  const assets=new Map(),names=new Set(),languages=new Set();
+  for(const w of history){need(Array.isArray(w.labels)&&w.labels.length===2,'Incomplete scope history');for(const l of w.labels){need(Array.isArray(l)&&l.length===9&&text(l[0])&&text(l[2])&&text(l[6]),'Invalid nomination');assets.set(l[0],l);names.add(l[2]);languages.add(l[6]);}}
+  return {status:assets.size===1?'one-asset':names.size===1?'same-name':'competing-names',assets:[...assets.values()],names:[...names],languages:[...languages],observations:history.length};
+ }
+ // Cross-epoch adjacency is a review opportunity only. Empty samples break adjacency;
+ // equal geometry or catalogue candidates never authorize an automatic merge.
+ function boundaryReviews(steps){let previous=null;const out=[];
+  for(const s of steps){if(s===null){previous=null;continue;}need(Number.isInteger(s.ticks)&&Number.isInteger(s.ordinal)&&Array.isArray(s.labels)&&s.labels.length===2,'Invalid primary witness');
+   if(previous){need(s.ticks>previous.ticks&&s.ordinal>previous.ordinal,'Unordered primary witnesses');
+    if(previous.chunk===s.chunk&&previous.track===s.track&&previous.epoch!==s.epoch){out.push({from:[previous.ordinal,previous.index],to:[s.ordinal,s.index],chunk:s.chunk,track:s.track,epochs:[previous.epoch,s.epoch],gapTicks:s.ticks-previous.ticks,sharedAsset:previous.labels.some(a=>s.labels.some(b=>a[0]===b[0])),sharedName:previous.labels.some(a=>s.labels.some(b=>a[2]===b[2])),disposition:'review-only'});}}
+   previous=s;
+  }return out;
+ }
+ function describeCandidate(e){const n=e.nomination;need(n&&Array.isArray(n.assets)&&n.assets.length>0,'Missing nomination summary');
+  if(n.status==='one-asset')return {title:'Candidate: '+label(n.assets[0]),context:printContext(n.assets[0])+' · unresolved',alt:null};
+  if(n.status==='same-name')return {title:'Candidate: '+n.names[0],context:n.assets.length+' asset nominations · print unresolved',alt:'Languages: '+n.languages.join(' / ')};
+  need(n.status==='competing-names','Unknown nomination state');const a=n.names.slice(0,3);return {title:'Identity unresolved',context:n.assets.length+' asset nominations · competing names',alt:'Candidates: '+a.join(' / ')+(n.names.length>3?' +'+(n.names.length-3):'')};
+ }
  function makeModel(p,d,c){T.validate(d,p);validate(c,p);const map=new Map(c.observations.map(r=>[key(r[1],r[2]),r]));
   const raw=T.makeEvents(p,d);const attach=e=>{const r=map.get(key(e.ordinal,e.index));need(r&&r[5]!==null,'Event has no playable candidate');return {...e,labels:[c.catalogueLabels[r[3]],c.catalogueLabels[r[4]]],agree:r[3]===r[4],thumb:r[5]};};
   // Each repeated primary hypothesis is emitted at its last retained observation.
   // Retrospective review, not an assertion that the presentation ended then.
-  const commercial=raw.commercial.map(g=>{const last=g.at(-1),first=g[0];return attach({...last,span:last.time-first.time,firstTime:first.time,samples:g.length,observedSeconds:g.reduce((n,e)=>n+e.duration,0)});}).sort((a,b)=>a.time-b.time||a.index-b.index);
-  const fleeting=raw.fleeting.map(attach);need(commercial.length===30&&fleeting.length===142,'Event lane closure');return {speech:d.speech,commercial,fleeting,groups:raw.commercial,thumbs:c.thumbs};
+  const commercial=raw.commercial.map(g=>{const last=g.at(-1),first=g[0],history=g.map(attach);return {...attach({...last,span:last.time-first.time,firstTime:first.time,samples:g.length,observedSeconds:g.reduce((n,e)=>n+e.duration,0)}),history,nomination:summarizeNominations(history)};}).sort((a,b)=>a.time-b.time||a.index-b.index);
+  const fleeting=raw.fleeting.map(e=>{const a=attach(e),history=[a];return {...a,history,nomination:summarizeNominations(history)};});
+  const primary=p.frames.map((f,i)=>{const x=d.primary[i][2];if(!x)return null;return {...attach({ordinal:f.ordinal,index:x[0],chunk:f.chunk,epoch:x[1],track:x[2],time:f.time}),ticks:f.playbackTicks};});
+  const review=boundaryReviews(primary);
+  need(commercial.length===30&&fleeting.length===142,'Event lane closure');return {speech:d.speech,commercial,fleeting,groups:raw.commercial,thumbs:c.thumbs,review};
  }
  function label(r){return r[2]+(r[3]?' '+r[3]:' · number unavailable');}
  function printContext(r){return r[4].split('/').slice(1).join('/').replace(/-/g,' ')+' · '+r[6];}
@@ -35,5 +59,5 @@
  // Every group has an actual media anchor; groups at equal timestamps are coalesced.
  function offsetAt(anchors,t,end){if(!anchors.length||!Number.isFinite(t))return 0;let i=0;while(i+1<anchors.length&&t>=anchors[i+1].time)i++;const a=anchors[i],next=anchors[i+1]||{time:end,x:a.x+a.width};if(t<=a.time||next.time<=a.time)return a.x;const u=Math.max(0,Math.min(1,(t-a.time)/(next.time-a.time)));return a.x+(next.x-a.x)*u;}
  function visibleAt(events,t){return Number.isFinite(t)?events.filter(e=>e.time<=t+1e-9):[];}
- return {PIN,THUMB,validate,makeModel,label,printContext,grouped,offsetAt,visibleAt};
+ return {PIN,THUMB,validate,makeModel,label,printContext,summarizeNominations,boundaryReviews,describeCandidate,grouped,offsetAt,visibleAt};
 });

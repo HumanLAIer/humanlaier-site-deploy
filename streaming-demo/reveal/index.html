@@ -9,6 +9,7 @@
 <title>Reveal | Human LAIer</title>
 <link rel="stylesheet" href="reveal.css">
 <script src="reveal-core.js" defer></script>
+<script src="reveal-tickers.js" defer></script>
 <script src="reveal.js" defer></script>
 </head>
 <body>
@@ -26,6 +27,15 @@
     <p class="status" id="status" aria-live="off">Loading original video and recorded evidence.</p>
   </section>
   <aside class="analysis" aria-label="Reveal evidence and controls">
+    <div class="section-head ticker-head"><div><span class="eyebrow">REVEAL / FOUR SIGNALS</span><h2>See and hear the difference.</h2></div><span id="speechWindow" class="speech-window"></span></div>
+    <div class="ticker-stack" aria-label="Two speech and two detection lanes">
+      <section class="ticker-lane baseline" aria-labelledby="baselineLabel"><div class="lane-head"><h3 id="baselineLabel">Whisper base.en</h3><span>Stock · raw audio</span></div><p id="baselineTicker" class="speech-tape">Awaiting source speech</p></section>
+      <section class="ticker-lane research" aria-labelledby="researchLabel"><div class="lane-head"><h3 id="researchLabel">Human LAIer</h3><span>Singlish · role gate · context</span></div><p id="researchTicker" class="speech-tape">Awaiting source speech</p></section>
+      <section class="ticker-lane commercial" aria-labelledby="commercialLabel"><div class="lane-head"><h3 id="commercialLabel">Commercial detections</h3><span>Exposure-length proxy</span></div><div id="commercialTicker" class="detection-tape">Awaiting presented frame</div><p class="ticker-note">Longer observed spans rank first among recent repeated primary hypotheses. Gaps unknown; intent unresolved.</p></section>
+      <section class="ticker-lane fleeting" aria-labelledby="fleetingLabel"><div class="lane-head"><h3 id="fleetingLabel">Fleeting detections</h3><span>Single-observation hypotheses</span></div><div id="fleetingTicker" class="detection-tape">Awaiting presented frame</div><p class="ticker-note">Not a measured dwell time.</p></section>
+    </div>
+    <p id="tickerState" class="ticker-state">Loading retained research signals.</p>
+    <details id="inspection" class="inspection"><summary>Inspect evidence and overlay controls</summary>
     <div class="section-head"><span class="eyebrow">01 / PERCEPTION</span><h2>Observation layers</h2></div>
     <div class="layers">
       <label><input id="detections" type="checkbox" checked><span><strong>Card outlines</strong><small>Actual detector observations</small></span></label>
@@ -39,7 +49,8 @@
     <div id="evidence" class="evidence" aria-label="Evidence on the displayed frame"><p>Pause or use Next to inspect a measured frame.</p></div>
     <div class="section-head"><span class="eyebrow">03 / UNDERSTANDING</span><h2>Recognition and interaction</h2></div>
     <p class="quiet">Identity, commercial intent and card-specific seller/chat associations remain unresolved in this replay. No sales or physical-copy counts are inferred.</p>
-    <details><summary>Evidence and method</summary><p>Original published video, with retained QuadDet and Temporal Retina measurements. The release verifies source identity, decoded frame positions and pixel hashes before generating the projection. Geometry is rendered only on the corresponding presented video frame; gaps are not filled. Single/repeated hypotheses describe the retained analysis chunk, not physical continuity. Research replay, not a live production classifier.</p><p><a href="../../streaming-lab/nine-tickers-nov22/">Original source research</a></p></details>
+    <details><summary>Evidence and method</summary><p>Speech compares the original stock Base.en output (lane 1) with the retained Singlish role-gated participant/product-context output (lane 9) of the same-source architecture study. Neither is human-verified or a proven accuracy winner. Unreviewed text is shown verbatim at 15-second block granularity, including the full source block at the end of this excerpt; individual word timing is not inferred. Visual tickers list recent measured hypotheses, not currently visible or distinct physical cards. Commercial candidates are repeated primary presentation hypotheses ranked by their first-to-last observed span, using only observations up to the presented frame. The four most recent eligible hypotheses are ranked; unobserved gaps are not continuous dwell. Single-observation hypotheses remain in the fleeting lane; neither lane establishes commercial intent. C/E labels identify a chunk-local content epoch, never a recognized identity.</p><p>Original published video, with retained QuadDet and Temporal Retina measurements. The release verifies source identity, decoded frame positions and pixel hashes before generating the projection. Geometry is rendered only on the corresponding presented video frame; gaps are not filled. Single/repeated hypotheses describe the retained analysis chunk, not physical continuity. Research replay, not a live production classifier.</p><p><a href="../../streaming-lab/nine-tickers-nov22/">Original source research</a></p></details>
+    </details>
   </aside>
 </main>
 </body>

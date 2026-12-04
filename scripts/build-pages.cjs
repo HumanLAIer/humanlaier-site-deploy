@@ -71,6 +71,7 @@ const revealProjection=require('./stage-reveal.cjs').stageReveal(root,dest);
 const revealTickerData=require('./stage-reveal-tickers.cjs').stageTickers(root,dest,revealProjection);
 require('./verify-reveal-tickers.cjs').run(revealProjection);
 require('./verify-reveal-tape.cjs').run(revealProjection,revealTickerData);
+cp.execFileSync(process.execPath,['scripts/verify-reveal-tape-pause.cjs'],{cwd:root,stdio:'inherit',timeout:30000});
 require('./stage-reveal-tape.cjs').stage(root,dest,revealProjection,revealTickerData);
 for(const item of required)
   if(!fs.existsSync(path.join(dest,item)))throw Error('Missing deployed asset: '+item);

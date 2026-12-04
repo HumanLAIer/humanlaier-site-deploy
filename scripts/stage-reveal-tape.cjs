@@ -1,0 +1,7 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),crypto=require('node:crypto');
+const R=require('../streaming-demo/reveal-tickers/tape-core.js'),T=require('../streaming-demo/reveal/reveal-tickers.js');
+const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
+function read(root,p,d){const data=fs.readFileSync(path.join(root,'scripts/reveal-tape-candidates.json'));assert.equal(sha(data),R.PIN,'Exact reviewed catalogue/observation projection');const c=R.validate(JSON.parse(data),p);const thumbs=fs.readFileSync(path.join(root,'scripts/reveal-tape-thumbs.webp'));assert.equal(thumbs.length,c.thumbs.bytes);assert.equal(sha(thumbs),R.THUMB,'Exact observed crop sprite');assert.equal(thumbs.toString('ascii',0,4),'RIFF');assert.equal(thumbs.toString('ascii',8,12),'WEBP');const model=R.makeModel(p,d,c);return {data,thumbs,c,model};}
+function stage(root,dest,p,d){const x=read(root,p,d);const out=path.join(dest,'streaming-demo/reveal-tickers');fs.writeFileSync(path.join(out,'evidence.json'),x.data);fs.writeFileSync(path.join(out,'thumbs-af3d809d.webp'),x.thumbs);console.log('REVEAL_TAPE_SOURCE_VERIFIED '+JSON.stringify({observations:x.c.observations.length,assets:x.c.catalogueLabels.length,rowBindings:x.c.coverage.rowBindings,thumbs:x.c.thumbs.count,commercial:x.model.commercial.length,fleeting:x.model.fleeting.length,claims:'unresolved',modelCalls:0}));return x;}
+module.exports={read,stage};

@@ -114,7 +114,9 @@
   const secondary=[...by.values()].filter(w=>w.role==='P'&&!covered.has(w.thumb)).map(w=>({...w,history:[w],nomination:summarizeNominations([w]),role:'P',other:true}));
   need(secondary.length===24,'Separate secondary proposals');
   const order=(a,b)=>a.time-b.time||a.index-b.index;
-  return {...m,focus:{commercial:primary.sort(order),fleeting:secondary.sort(order)}};
+  const primaryByOrdinal=new Map();for(const e of primary)for(const w of e.history){need(!primaryByOrdinal.has(w.ordinal),'Unique priority primary picture');primaryByOrdinal.set(w.ordinal,e);}
+  const direct=directIndex(directBytes(),by);
+  return {...m,focus:{commercial:primary.sort(order),fleeting:secondary.sort(order)},inspection:{primary:primaryByOrdinal,direct}};
  }
  // The anchor is the first observation; the displayed crop and nominations
  // can only come from the available prefix. Seeking backwards retracts both.
@@ -135,6 +137,49 @@
   if(name!==null)return {title:'Candidate: '+name,context:'Name nomination · print unresolved',alt:n.names.length>1?'Other nominations: '+n.names.filter(x=>x!==name).slice(0,3).join(' / '):null};
   return {title:'Identity unresolved',context:'Competing name evidence · print unresolved',alt:'Candidates: '+n.names.slice(0,3).join(' / ')+(n.names.length>3?' +'+(n.names.length-3):'')};
  }
+
+ // Actual original-source pair ledger, projected from independently verified
+ // artifact 15896522990 (298 distinct pairs). Advisory only: no new edges.
+ const DIRECT_PIN='3b6908f60fb34791f47529684424b388d38af5890dc1d970e364b4e42ed558c4';
+ const DIRECT_DATA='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';
+ function directBytes(){
+  const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/',out=[];let acc=0,bits=0;
+  for(const c of DIRECT_DATA){if(c==='=')break;const k=alphabet.indexOf(c);need(k>=0,'Invalid pair encoding');acc=(acc<<6)|k;bits+=6;if(bits>=8){bits-=8;out.push((acc>>bits)&255);}}
+  return Uint8Array.from(out);
+ }
+ function directIndex(bytes,by){
+  need(bytes.length===2384&&by.size===302,'Exact pair/observation closure');
+  const incoming=new Map(),seen=new Set(),counts=[0,0,0];let nonadjacent=0;
+  for(let i=0;i<bytes.length;i+=8){
+   const a=bytes[i]+256*bytes[i+1],b=bytes[i+2]+256*bytes[i+3],flags=bytes[i+4],d=flags&3;
+   const A=by.get(a),B=by.get(b),k=a+':'+b;
+   need(A&&B&&a<b&&A.time<B.time&&A.chunk===B.chunk&&A.track===B.track&&!seen.has(k)&&flags<=31&&d<3&&(flags&24)!==0,'Exact causal pair binding');
+   seen.add(k);counts[d]++;
+   let n=bytes[i+5]+256*bytes[i+6]+65536*bytes[i+7];
+   need(n<531441&&((flags&4)!==0||(n===0&&d===0)),'Regional pair schema');
+   const tiles=[];if(flags&4)for(let j=0;j<12;j++){tiles.push(n%3);n=Math.floor(n/3);}
+   if((flags&24)===16)nonadjacent++;
+   const row={before:A,after:B,decision:['unknown','same','change'][d],tiles,kind:(flags&24)===24?'Adjacent + prior anchor':flags&8?'Adjacent':'Prior anchor'};
+   if(!incoming.has(b))incoming.set(b,[]);incoming.get(b).push(row);
+  }
+  need(seen.size===298&&counts.join(',')==='97,183,18'&&nonadjacent===95,'Original direct-pair counts');
+  return {incoming,counts,count:seen.size};
+ }
+ // Use only the last actually measured picture at or before the presented
+ // media clock. A later measured picture without a priority primary ends
+ // the last-observation display. No claim of activity or geometry in gaps.
+ function inspectAt(p,m,t){
+  if(!p||!m||!m.inspection||!Number.isFinite(t))return null;
+  const exact=C.exactFrame(p.frames,t),f=exact||p.frames.slice().reverse().find(f=>f.time<=t);
+  if(!f)return null;
+  const age=Math.max(0,t-f.time),e=m.inspection.primary.get(f.ordinal);
+  if(!e)return {state:exact?'measured-none':'gap-none',ordinal:f.ordinal,age};
+  const s=snapshot(e,f.time),w=s.history.at(-1);
+  need(w.ordinal===f.ordinal,'Inspector observation binding');
+  const comparisons=m.inspection.direct.incoming.get(w.thumb)||[];
+  need(comparisons.every(x=>x.after.thumb===w.thumb&&x.before.time<w.time),'Inspector causal pair prefix');
+  return {state:exact?'measured':'last',ordinal:f.ordinal,age,observation:w,snapshot:s,comparisons};
+ }
  function label(r){return r[2]+(r[3]?' '+r[3]:' · number unavailable');}
  function printContext(r){return r[4].split('/').slice(1).join('/').replace(/-/g,' ')+' · '+r[6];}
  function grouped(events){const groups=[];for(const e of events){const g=groups.at(-1);if(g&&g.time===e.time)g.events.push(e);else groups.push({time:e.time,events:[e]});}return groups;}
@@ -142,5 +187,5 @@
  // Every group has an actual media anchor; groups at equal timestamps are coalesced.
  function offsetAt(anchors,t,end){if(!anchors.length||!Number.isFinite(t))return 0;let i=0;while(i+1<anchors.length&&t>=anchors[i+1].time)i++;const a=anchors[i],next=anchors[i+1]||{time:end,x:a.x+a.width};const hold=Math.min(next.time,Math.max(a.time,Number.isFinite(a.holdUntil)?a.holdUntil:a.time));if(t<=hold||next.time<=hold)return a.x;const u=Math.max(0,Math.min(1,(t-hold)/(next.time-hold)));return a.x+(next.x-a.x)*u;}
  function visibleAt(events,t){return Number.isFinite(t)?events.filter(e=>e.time<=t+1e-9):[];}
- return {PIN,ROLE_PIN,CONTINUITY_PIN,THUMB,validate,makeModel,validateRoles,roleRoster,withRoles,withPresentations,snapshot,describePresentation,label,printContext,summarizeNominations,boundaryReviews,describeCandidate,grouped,offsetAt,visibleAt};
+ return {PIN,ROLE_PIN,CONTINUITY_PIN,THUMB,DIRECT_PIN,directBytes,directIndex,inspectAt,validate,makeModel,validateRoles,roleRoster,withRoles,withPresentations,snapshot,describePresentation,label,printContext,summarizeNominations,boundaryReviews,describeCandidate,grouped,offsetAt,visibleAt};
 });

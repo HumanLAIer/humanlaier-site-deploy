@@ -31,6 +31,25 @@ const probe=String.raw`(()=>{
     }
     const left=speech[0]&&getComputedStyle(speech[0]).justifyContent;
     const right=chat[0]&&getComputedStyle(chat[0]).justifyContent;
+    // CI 47303840908: newer Chromium reports flow-start/flow-end for
+    // the flex alignment. Verify actual rendered geometry, not spelling.
+    function edgeAligned(row,side){
+      const b=row?.querySelector('.message-bubble');if(!b)return false;
+      const r=row.getBoundingClientRect(),q=b.getBoundingClientRect();
+      const near=side==='left'?q.left-r.left:r.right-q.right;
+      const far=side==='left'?r.right-q.right:q.left-r.left;
+      return r.width>0&&q.width>0&&Math.abs(near)<=2&&far>3;
+    }
+    const leftAligned=edgeAligned(speech[0],'left');
+    const rightAligned=edgeAligned(chat[0],'right');
+    // Faithful wrong-side negative on the real DOM, then restore.
+    let wrongSideRejected=false;
+    if(speech[0]&&chat[0]){
+      const a=speech[0].style.justifyContent,b=chat[0].style.justifyContent;
+      try{speech[0].style.justifyContent='flex-end';chat[0].style.justifyContent='flex-start';
+        wrongSideRejected=!edgeAligned(speech[0],'left')&&!edgeAligned(chat[0],'right');
+      }finally{speech[0].style.justifyContent=a;chat[0].style.justifyContent=b;}
+    }
     const dock=document.getElementById('primaryDock');
     const rowStyle=speech[0]&&getComputedStyle(speech[0].querySelector('.message-bubble')).backgroundColor;
     // Check V4's real seek controller against decoded source media. Chrome's
@@ -61,7 +80,7 @@ const probe=String.raw`(()=>{
       videoDecodedFrames:typeof video.getVideoPlaybackQuality==='function'?
         video.getVideoPlaybackQuality().totalVideoFrames:null,
       videoError:video.error?.code||null,
-      left,right,dockDisplay:getComputedStyle(dock).display,
+      left,right,leftAligned,rightAligned,wrongSideRejected,dockDisplay:getComputedStyle(dock).display,
       speechBubbleColor:rowStyle,modelOptions:document.getElementById('featuredModel').options.length,
       extraPanel:!!document.getElementById('featuredTranscript'),
       nonemptySpeech:speech.some(el=>el.textContent.includes('Thank you for the popular vote')),
@@ -98,7 +117,7 @@ const cleanup=()=>{server.kill();try{fs.unlinkSync(testPage);}catch{}try{fs.unli
     const data=JSON.parse(match[1].replace(/&quot;/g,'"').replace(/&amp;/g,'&'));
     if(data.speech!==12||data.viewers!==3||
        data.sourceSelected!=='source-nov17-original-audio-180'||
-       data.left!=='flex-start'||data.right!=='flex-end'||
+       !data.leftAligned||!data.rightAligned||!data.wrongSideRejected||
        data.dockDisplay!=='grid'||data.modelOptions!==9||data.extraPanel||
        !data.nonemptySpeech||!data.sourceTimeLabel.includes('ORIGINAL SOURCE VIDEO')||
        data.track!=='video'||!data.videoSrc.endsWith('/streaming-demo/nine-tickers/commercial-180.mp4')||

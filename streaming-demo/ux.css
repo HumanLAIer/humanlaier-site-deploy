@@ -530,3 +530,6 @@ select{max-width:100%}
 .transcript-chooser[hidden]{display:none}
 .transcript-chooser label{font:700 10px var(--mono);color:#405a66;flex:none}
 .transcript-chooser select{flex:1;min-width:0;min-height:26px;font-size:12px}
+
+/* Optional Reveal entry; the existing workspace and evidence remain unchanged. */
+.reveal-entry{display:inline-flex;align-items:center;min-height:32px;padding:5px 10px;border:1px solid #15616d;color:#002147;background:#fff;text-decoration:none;font-size:12px;font-weight:650;border-radius:3px}.reveal-entry:hover{background:#e9f4f2}.reveal-entry:focus-visible{outline:3px solid #15616d;outline-offset:3px}

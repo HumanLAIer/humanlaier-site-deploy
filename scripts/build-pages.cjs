@@ -65,13 +65,16 @@ for(const entry of allow){
 }
 // Editorial previews have their own optional, strict runtime allowlist.
 require('./stage-editorial-previews.cjs').stageEditorial(root,dest);
+// Reveal is fail-closed: verify retained observations against actual published media.
+cp.execFileSync(process.execPath,['scripts/verify-reveal.cjs'],{cwd:root,stdio:'inherit',timeout:30000});
+require('./stage-reveal.cjs').stageReveal(root,dest);
 for(const item of required)
   if(!fs.existsSync(path.join(dest,item)))throw Error('Missing deployed asset: '+item);
 assert.equal(fs.readFileSync(path.join(dest,'CNAME'),'utf8').trim(),'humanlaier.com');
 // A new release always gets a new JavaScript/CSS URL, even when the source
 // HTML or its fixed historical query strings are unchanged.
 for(const page of ['contribute/index.html','contribute/session.html','index.html','thanks.html','streaming-demo/index.html',
-                   'streaming-demo/nine-tickers/index.html','streaming-demo/manual-review/index.html','streaming-lab/index.html','streaming-lab/nine-tickers-nov22/index.html','streaming-lab/ten-tickers-nov22/index.html','streaming-lab/coats-guarded-nov22/index.html','streaming-lab/speaker-roles-nov22/index.html','streaming-lab/speaker-roles-persistent-nov22/index.html','streaming-lab/architecture-decision-nov22/index.html','streaming-lab/dsp-analysis-nov22/index.html',
+                   'streaming-demo/nine-tickers/index.html','streaming-demo/manual-review/index.html','streaming-demo/reveal/index.html','streaming-lab/index.html','streaming-lab/nine-tickers-nov22/index.html','streaming-lab/ten-tickers-nov22/index.html','streaming-lab/coats-guarded-nov22/index.html','streaming-lab/speaker-roles-nov22/index.html','streaming-lab/speaker-roles-persistent-nov22/index.html','streaming-lab/architecture-decision-nov22/index.html','streaming-lab/dsp-analysis-nov22/index.html',
                    'singlish-compare/index.html']){
   const filepath=path.join(dest,page);
   const html=fs.readFileSync(filepath,'utf8').replace(
@@ -116,6 +119,9 @@ for(const asset of ['contribute/index.html','contribute/session.html','contribut
 for(const name of ['audio-inputs.json',...Object.values(dspInputs.assets).map(a=>a.file)]){
  const rel='streaming-lab/dsp-analysis-nov22/'+name,filename=path.join(dest,rel);
  checks[rel]={sha256:sha(filename),bytes:fs.statSync(filename).size};
+}
+for(const asset of ['streaming-demo/reveal/index.html','streaming-demo/reveal/reveal.css','streaming-demo/reveal/reveal-core.js','streaming-demo/reveal/reveal.js','streaming-demo/reveal/projection.json']){
+  const filepath=path.join(dest,asset); checks[asset]={sha256:sha(filepath),bytes:fs.statSync(filepath).size};
 }
 const originalMedia=checks['streaming-demo/assets/nov17-participation.mp4'];
 const originalAsr=JSON.parse(fs.readFileSync(

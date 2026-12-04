@@ -67,7 +67,9 @@ for(const entry of allow){
 require('./stage-editorial-previews.cjs').stageEditorial(root,dest);
 // Reveal is fail-closed: verify retained observations against actual published media.
 cp.execFileSync(process.execPath,['scripts/verify-reveal.cjs'],{cwd:root,stdio:'inherit',timeout:30000});
-require('./stage-reveal.cjs').stageReveal(root,dest);
+const revealProjection=require('./stage-reveal.cjs').stageReveal(root,dest);
+require('./stage-reveal-tickers.cjs').stageTickers(root,dest,revealProjection);
+require('./verify-reveal-tickers.cjs').run(revealProjection);
 for(const item of required)
   if(!fs.existsSync(path.join(dest,item)))throw Error('Missing deployed asset: '+item);
 assert.equal(fs.readFileSync(path.join(dest,'CNAME'),'utf8').trim(),'humanlaier.com');
@@ -120,7 +122,7 @@ for(const name of ['audio-inputs.json',...Object.values(dspInputs.assets).map(a=
  const rel='streaming-lab/dsp-analysis-nov22/'+name,filename=path.join(dest,rel);
  checks[rel]={sha256:sha(filename),bytes:fs.statSync(filename).size};
 }
-for(const asset of ['streaming-demo/reveal/index.html','streaming-demo/reveal/reveal.css','streaming-demo/reveal/reveal-core.js','streaming-demo/reveal/reveal.js','streaming-demo/reveal/projection.json']){
+for(const asset of ['streaming-demo/reveal/index.html','streaming-demo/reveal/reveal.css','streaming-demo/reveal/reveal-core.js','streaming-demo/reveal/reveal.js','streaming-demo/reveal/reveal-tickers.js','streaming-demo/reveal/projection.json','streaming-demo/reveal/ticker-data.json']){
   const filepath=path.join(dest,asset); checks[asset]={sha256:sha(filepath),bytes:fs.statSync(filepath).size};
 }
 const originalMedia=checks['streaming-demo/assets/nov17-participation.mp4'];

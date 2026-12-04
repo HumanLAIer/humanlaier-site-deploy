@@ -34,3 +34,5 @@
 .card-event[data-current=true]{border-color:var(--mint);box-shadow:inset 0 0 0 1px var(--mint)}
 .card-event[data-history=true]{opacity:.74}
 @media(max-width:540px){.detection-row .card-event{width:220px;max-width:220px}.model-title strong{font-size:9px}}
+
+.card-event[data-current=true] .card-meta{color:var(--mint)}.card-event[data-current=true] .card-meta::before{content:'NOW · '}.card-event[data-history=true] .card-meta::before{content:'HISTORY · '}

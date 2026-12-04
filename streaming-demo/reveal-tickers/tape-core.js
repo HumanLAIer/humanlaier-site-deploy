@@ -2,6 +2,7 @@
 // Recorded-review read model. No acceptance, recognition or sampler decisions.
 (function(root,factory){const node=typeof module==='object'&&module.exports;const api=factory(node?require('../reveal/reveal-core.js'):root.HLRevealCore,node?require('../reveal/reveal-tickers.js'):root.HLRevealTickers);if(node)module.exports=api;else root.HLRevealTape=api;})(typeof globalThis!=='undefined'?globalThis:this,function(C,T){
  const PIN='294cbae2735d1b145a9b6a450d6e9830054630cce182c5f91f9101cd70facc65',THUMB='af3d809d86999d2e1f0896adee14b9aebb40aa8ca0f124e3dd589f0fdf325005';
+ const CONTINUITY_PIN='407333e84151d93dfb7a92f0817ed5e06cca11e5977de82fc8210a706b5d1356';
  const ROLE_PIN='8197fc296a316508ee1f2cf404839fa7cb5ffd81645bff72f1d1ab0d3deb3704';
  const AUDIT='aa412bcda3a907e82c9f92eb97a3fd9e49160b37d091f67a143575898b636bee';
  const SOURCE_ARCHIVE='affb5ab01ecf04bf16a7c8f23a05069d7f782e0b0bc840d542fc18f7daa56474';
@@ -86,12 +87,60 @@
   need(attention.commercial.length===24&&attention.fleeting.length===85,'Actual advisory partition mismatch');
   return {...m,raw,attention,roleFor};
  }
+ // Incident 215: advisory chains of observed positive-priority primary
+ // links. No new recognition, physical association or commercial acceptance.
+ // Exact retained edges already passed the original veto/bridge/region review.
+ function withPresentations(p,d,c,m,x){
+  need(x&&x.schema==='hl-reveal-continuity-advisory-v1'&&x.sourceSha256===C.SOURCE_SHA&&x.sourceArchiveSha256===SOURCE_ARCHIVE&&x.packetAuditSha256===AUDIT&&x.roleArtifactSha256==='8ba3ca24c28df6aa8baa922dc52be88f4cbfcc8245203d93f566851a030cb7a5'&&x.reviewCommit==='f649c5d3038da6d9022041026e9e5955d8445a5f'&&x.policy==='existing-adjacent-regional-review-positive-priority-v1'&&x.identity==='unresolved'&&x.commercial==='unknown','Continuity provenance');
+  const by=new Map(),frameIdx=new Map(p.frames.map((f,i)=>[f.ordinal,i]));
+  for(const e of [...m.raw.commercial,...m.raw.fleeting])for(const w of e.history){need(!by.has(w.thumb),'Duplicate observation');by.set(w.thumb,{...w,role:m.roleFor(w.ordinal,w.index)});}
+  need(by.size===302,'Raw source closure');
+  const eligible=p.frames.flatMap((f,i)=>{const z=d.primary[i][2];if(!z||m.roleFor(f.ordinal,z[0])!=='P')return [];const row=c.observations.find(r=>r[1]===f.ordinal&&r[2]===z[0]);need(row&&row[5]!==null,'Primary source');return [row[5]];});
+  need(JSON.stringify(eligible)===JSON.stringify(x.primary)&&eligible.length===137,'Exact priority primary roster');
+  const pred=new Map(),succ=new Map(),allowed=new Set(eligible);
+  need(Array.isArray(x.edges)&&x.edges.length===67,'Continuity link closure');
+  for(const edge of x.edges){
+   need(Array.isArray(edge)&&edge.length===2,'Link schema');const [a,b]=edge,A=by.get(a),B=by.get(b);
+   need(allowed.has(a)&&allowed.has(b)&&A&&B&&a<b&&!pred.has(b)&&!succ.has(a)&&A.chunk===B.chunk&&A.track===B.track&&frameIdx.get(B.ordinal)===frameIdx.get(A.ordinal)+1,'Unique adjacent primary link');
+   pred.set(b,a);succ.set(a,b);
+  }
+  const primary=[],covered=new Set();
+  for(const a of eligible){
+   if(pred.has(a))continue;const history=[];let j=a;
+   while(j!==undefined){need(!covered.has(j),'Unique chain member');covered.add(j);history.push(by.get(j));j=succ.get(j);}
+   const w=history[0];primary.push({...w,chainId:w.thumb,history,role:'P',presentation:true,nomination:summarizeNominations([w])});
+  }
+  need(covered.size===137&&primary.length===70,'Presentation advisory closure');
+  const secondary=[...by.values()].filter(w=>w.role==='P'&&!covered.has(w.thumb)).map(w=>({...w,history:[w],nomination:summarizeNominations([w]),role:'P',other:true}));
+  need(secondary.length===24,'Separate secondary proposals');
+  const order=(a,b)=>a.time-b.time||a.index-b.index;
+  return {...m,focus:{commercial:primary.sort(order),fleeting:secondary.sort(order)}};
+ }
+ // The anchor is the first observation; the displayed crop and nominations
+ // can only come from the available prefix. Seeking backwards retracts both.
+ function snapshot(e,t){
+  if(!Number.isFinite(t)||e.time>t+1e-9)return null;
+  if(!e.presentation)return e;
+  const h=e.history.filter(w=>w.time<=t+1e-9);need(h.length,'Missing causal prefix');
+  const w=h.at(-1);return {...w,time:e.time,latestTime:w.time,history:h,role:e.role,presentation:true,chainId:e.chainId,firstTime:e.time,span:w.time-e.time,samples:h.length,nomination:summarizeNominations(h)};
+ }
+ // Scope agreement is one correlated observation, not two votes. This is a
+ // name-level review candidate only: unique name supported by both scopes
+ // at any observed picture; never accept a print or override contradictory
+ // dual-scope names. All other nominations remain inspectable.
+ function describePresentation(e){
+  if(!e.presentation)return describeCandidate(e);
+  const n=e.nomination,agreement=new Set(e.history.filter(w=>w.labels[0][2]===w.labels[1][2]).map(w=>w.labels[0][2]));
+  const name=n.names.length===1?n.names[0]:agreement.size===1?[...agreement][0]:null;
+  if(name!==null)return {title:'Candidate: '+name,context:'Name nomination · print unresolved',alt:n.names.length>1?'Other nominations: '+n.names.filter(x=>x!==name).slice(0,3).join(' / '):null};
+  return {title:'Identity unresolved',context:'Competing name evidence · print unresolved',alt:'Candidates: '+n.names.slice(0,3).join(' / ')+(n.names.length>3?' +'+(n.names.length-3):'')};
+ }
  function label(r){return r[2]+(r[3]?' '+r[3]:' · number unavailable');}
  function printContext(r){return r[4].split('/').slice(1).join('/').replace(/-/g,' ')+' · '+r[6];}
  function grouped(events){const groups=[];for(const e of events){const g=groups.at(-1);if(g&&g.time===e.time)g.events.push(e);else groups.push({time:e.time,events:[e]});}return groups;}
  // Panning interpolates DISPLAY positions, never observation or word timestamps.
  // Every group has an actual media anchor; groups at equal timestamps are coalesced.
- function offsetAt(anchors,t,end){if(!anchors.length||!Number.isFinite(t))return 0;let i=0;while(i+1<anchors.length&&t>=anchors[i+1].time)i++;const a=anchors[i],next=anchors[i+1]||{time:end,x:a.x+a.width};if(t<=a.time||next.time<=a.time)return a.x;const u=Math.max(0,Math.min(1,(t-a.time)/(next.time-a.time)));return a.x+(next.x-a.x)*u;}
+ function offsetAt(anchors,t,end){if(!anchors.length||!Number.isFinite(t))return 0;let i=0;while(i+1<anchors.length&&t>=anchors[i+1].time)i++;const a=anchors[i],next=anchors[i+1]||{time:end,x:a.x+a.width};const hold=Math.min(next.time,Math.max(a.time,Number.isFinite(a.holdUntil)?a.holdUntil:a.time));if(t<=hold||next.time<=hold)return a.x;const u=Math.max(0,Math.min(1,(t-hold)/(next.time-hold)));return a.x+(next.x-a.x)*u;}
  function visibleAt(events,t){return Number.isFinite(t)?events.filter(e=>e.time<=t+1e-9):[];}
- return {PIN,ROLE_PIN,THUMB,validate,makeModel,validateRoles,roleRoster,withRoles,label,printContext,summarizeNominations,boundaryReviews,describeCandidate,grouped,offsetAt,visibleAt};
+ return {PIN,ROLE_PIN,CONTINUITY_PIN,THUMB,validate,makeModel,validateRoles,roleRoster,withRoles,withPresentations,snapshot,describePresentation,label,printContext,summarizeNominations,boundaryReviews,describeCandidate,grouped,offsetAt,visibleAt};
 });

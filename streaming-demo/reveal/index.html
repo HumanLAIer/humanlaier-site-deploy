@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#002147">
+<meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Reveal | Human LAIer</title>
+<link rel="stylesheet" href="reveal.css">
+<script src="reveal-core.js" defer></script>
+<script src="reveal.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#workspace">Skip to video</a>
+<header class="mast"><a href="../" aria-label="Human LAIer streaming demo"><img src="../assets/human-laier-dark.svg" width="112" height="51" alt="Human LAIer"></a><div class="mast-title"><strong>REVEAL</strong><span>SPATIAL INTELLIGENCE / RECORDED REPLAY</span></div><a class="back" href="../">Signal Recorder</a></header>
+<main id="workspace" class="workspace">
+  <section class="viewer" aria-label="Original video and observation overlays">
+    <div class="viewer-head"><div><h1>See what the machine sees.</h1><p>Recorded commerce &middot; 22 November 2026</p></div><label class="switch"><input id="master" type="checkbox" checked><span>Reveal the Hidden LAIer</span></label></div>
+    <div class="stage" id="stage"><video id="video" playsinline preload="metadata" aria-label="Original livestream recording, excerpt for Reveal"></video><svg id="overlay" viewBox="0 0 640 1280" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false"></svg><span class="screen-label" id="screenLabel" hidden>Original video</span></div>
+    <div class="transport" aria-label="Video playback controls">
+      <button id="play" type="button" class="primary">Play</button><label class="seek"><span class="sr-only">Playback position</span><input id="seek" type="range" min="0" max="1" step="0.001" value="0" disabled></label><output id="clock" aria-live="off">00:00 / --:--</output>
+      <button id="mute" type="button">Mute</button><label class="speed">Speed <select id="speed"><option value="0.5">0.5&times;</option><option value="0.75">0.75&times;</option><option value="1" selected>1&times;</option></select></label>
+    </div>
+    <div class="evidence-strip"><div id="coverage" class="coverage" aria-label="Adaptive observation times"></div><div class="step-controls"><span>Inspect actual observations</span><button id="prev" type="button" disabled>Previous</button><button id="next" type="button" disabled>Next</button></div></div>
+    <p class="status" id="status" aria-live="off">Loading original video and recorded evidence.</p>
+  </section>
+  <aside class="analysis" aria-label="Reveal evidence and controls">
+    <div class="section-head"><span class="eyebrow">01 / PERCEPTION</span><h2>Observation layers</h2></div>
+    <div class="layers">
+      <label><input id="detections" type="checkbox" checked><span><strong>Card outlines</strong><small>Actual detector observations</small></span></label>
+      <label><input id="fleeting" type="checkbox" checked><span><strong>Single-observation hypotheses</strong><small>Ochre dashed outlines; not proven dwell time</small></span></label>
+      <label><input id="cutoff" type="checkbox" checked><span><strong>Partial geometry</strong><small>Show proposals flagged as cut off</small></span></label>
+      <label><input id="diagnostics" type="checkbox"><span><strong>Optical and detector evidence</strong><small>Inspect measured values, not calibrated confidence</small></span></label>
+    </div>
+    <div class="section-head"><span class="eyebrow">02 / EVIDENCE</span><h2 id="frameTitle">Awaiting an observed frame</h2></div>
+    <div class="counts"><div><output id="frameCount">&mdash;</output><span>Measured frames</span></div><div><output id="proposalCount">&mdash;</output><span>Raw proposals</span></div><div><output id="emptyCount">&mdash;</output><span>Empty frames</span></div></div>
+    <p class="key"><i class="swatch"></i> Repeated appearance hypothesis <i class="swatch single"></i> Single observation</p>
+    <div id="evidence" class="evidence" aria-label="Evidence on the displayed frame"><p>Pause or use Next to inspect a measured frame.</p></div>
+    <div class="section-head"><span class="eyebrow">03 / UNDERSTANDING</span><h2>Recognition and interaction</h2></div>
+    <p class="quiet">Identity, commercial intent and card-specific seller/chat associations remain unresolved in this replay. No sales or physical-copy counts are inferred.</p>
+    <details><summary>Evidence and method</summary><p>Original published video, with retained QuadDet and Temporal Retina measurements. The release verifies source identity, decoded frame positions and pixel hashes before generating the projection. Geometry is rendered only on the corresponding presented video frame; gaps are not filled. Single/repeated hypotheses describe the retained analysis chunk, not physical continuity. Research replay, not a live production classifier.</p><p><a href="../../streaming-lab/nine-tickers-nov22/">Original source research</a></p></details>
+  </aside>
+</main>
+</body>
+</html>

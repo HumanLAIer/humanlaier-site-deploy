@@ -34,10 +34,10 @@ async function setup(){
  const doc={currentScript:{src:'https://example.invalid/app.js'},getElementById:get,createElement:()=>new Node(),createElementNS:()=>new Node()};
  const sandbox={URL,TextDecoder,crypto:crypto.webcrypto,document:doc,location:{href:'https://example.invalid/'},requestAnimationFrame:f=>{rafs.set(++rafId,f);return rafId;},cancelAnimationFrame:id=>rafs.delete(id),fetch:async url=>({ok:true,arrayBuffer:async()=>Buffer.from(JSON.stringify(url.pathname.endsWith('projection.json')?p:{}))}),HLRevealCore:C,HLRevealTickers:T,addEventListener(){}};sandbox.window=sandbox;
  const ctx=vm.createContext(sandbox);vm.runInContext(fs.readFileSync(path.join(dir,'tape-core.js'),'utf8'),ctx);
- for(const e of events){e.history=[{...e}];e.nomination=sandbox.HLRevealTape.summarizeNominations(e.history);}
+ for(const e of events){e.role='P';e.single=true;e.history=[{...e}];e.nomination=sandbox.HLRevealTape.summarizeNominations(e.history);}
  // Only the evidence-admission boundary is stubbed; the real offsetAt,
  // group/visibility functions, UI controller and event handlers execute.
- sandbox.HLRevealTape={...sandbox.HLRevealTape,PIN:crypto.createHash('sha256').update('{}').digest('hex'),makeModel:()=>model};
+ sandbox.HLRevealTape={...sandbox.HLRevealTape,PIN:crypto.createHash('sha256').update('{}').digest('hex'),ROLE_PIN:crypto.createHash('sha256').update('{}').digest('hex'),makeModel:()=>model,withRoles:()=>({...model,attention:{commercial:events,fleeting:events},raw:{commercial:events,fleeting:events},roleFor:()=> 'P'})};
  vm.runInContext(fs.readFileSync(app,'utf8'),ctx,{filename:app});
  for(let i=0;i<50&&get('mapped').textContent!==frames.length;i++){await new Promise(r=>setTimeout(r,1));}
  assert.equal(get('mapped').textContent,frames.length,'Actual app boot: '+get('audioStatus').textContent);

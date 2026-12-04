@@ -2,6 +2,7 @@
 // Recorded-review read model. No acceptance, recognition or sampler decisions.
 (function(root,factory){const node=typeof module==='object'&&module.exports;const api=factory(node?require('../reveal/reveal-core.js'):root.HLRevealCore,node?require('../reveal/reveal-tickers.js'):root.HLRevealTickers);if(node)module.exports=api;else root.HLRevealTape=api;})(typeof globalThis!=='undefined'?globalThis:this,function(C,T){
  const PIN='294cbae2735d1b145a9b6a450d6e9830054630cce182c5f91f9101cd70facc65',THUMB='af3d809d86999d2e1f0896adee14b9aebb40aa8ca0f124e3dd589f0fdf325005';
+ const ROLE_PIN='8197fc296a316508ee1f2cf404839fa7cb5ffd81645bff72f1d1ab0d3deb3704';
  const AUDIT='aa412bcda3a907e82c9f92eb97a3fd9e49160b37d091f67a143575898b636bee';
  const SOURCE_ARCHIVE='affb5ab01ecf04bf16a7c8f23a05069d7f782e0b0bc840d542fc18f7daa56474';
  const CATALOGUE='b2128b91ef652fa8202538cab365dd24177758ee0f4e3b6880890604c545a462';
@@ -52,6 +53,39 @@
   const review=boundaryReviews(primary);
   need(commercial.length===30&&fleeting.length===142,'Event lane closure');return {speech:d.speech,commercial,fleeting,groups:raw.commercial,thumbs:c.thumbs,review};
  }
+ // Only the retained causal role decisions, never manual labels.
+ function roleRoster(p,c){const f=new Map(p.frames.map(x=>[x.ordinal,x])),u=p.coverage.unavailable[0];return c.observations.map(r=>[r[0],r[1],r[2],r[5],r[5]===null?u.sourceTicks:f.get(r[1]).playbackTicks-p.coverage.offsetTicks]);}
+ function validateRoles(d,p,c){
+  need(d&&d.schema==='hl-reveal-advisory-roles-v1'&&d.sourceSha256===C.SOURCE_SHA&&d.mediaSha256===C.MEDIA_SHA&&d.sourceArchiveSha256===SOURCE_ARCHIVE&&d.candidateSha256===PIN,'Role source binding mismatch');
+  need(d.roleArtifactSha256==='8ba3ca24c28df6aa8baa922dc52be88f4cbfcc8245203d93f566851a030cb7a5'&&d.roleStudySha256==='2f9dbbc1ba3722f63c64d0b58643a2d587547f4ee3ae11645486abfc6a2377ac'&&d.rosterSha256==='43db887111d3f8c1f006407e780e14ae6e16b5516dca83187e3cbf0f7bcbf94a'&&d.sourceOriginPts===135000&&d.timebase==='1/90000'&&d.policy==='geometry-or-registered-activity-advisory-v1','Unverified role provenance');
+  need(d.commercial==='unknown'&&d.identity==='unresolved'&&d.actualSuppressed===0,'Unqualified role claim');
+  need(typeof d.roleCodes==='string'&&/^[PBU]{303}$/.test(d.roleCodes)&&c.observations.length===303,'Incomplete advisory role closure');
+  const counts=[...d.roleCodes].reduce((m,x)=>(m[x]++,m),{P:0,B:0,U:0});
+  need(counts.P===162&&counts.B===45&&counts.U===96,'Historical role projection mismatch');
+  need(roleRoster(p,c).every(x=>Number.isInteger(x[4])&&x[4]>=0),'Invalid role clock');return d;
+ }
+ function withRoles(p,c,m,d){
+  validateRoles(d,p,c);
+  const roles=new Map(c.observations.map((r,i)=>[key(r[1],r[2]),d.roleCodes[i]]));
+  const roleFor=(o,i)=>{const x=roles.get(key(o,i));need(x!==undefined,'Missing proposal role');return x;};
+  const annotate=e=>{const counts=e.history.reduce((a,w)=>(a[roleFor(w.ordinal,w.index)]++,a),{P:0,B:0,U:0});return {...e,role:counts.P?'P':counts.B===e.history.length?'B':'U',roleCounts:counts};};
+  const commercial=m.commercial.map(annotate),individual=m.fleeting.map(annotate),seen=new Set();
+  for(const e of [...commercial,...individual])for(const w of e.history){const k=key(w.ordinal,w.index);need(!seen.has(k),'Duplicate raw observation');seen.add(k);}
+  const lookup=new Map(c.observations.map(r=>[key(r[1],r[2]),r]));
+  // Raw review includes observations omitted by the old event tape.
+  // No new event, merge, or inference.
+  for(const f of p.frames)for(const [index,b] of f.boxes.entries()){
+   const k=key(f.ordinal,index);if(seen.has(k))continue;
+   const r=lookup.get(k);need(r&&r[5]!==null,'Missing other observation');
+   const e={time:f.time,ordinal:f.ordinal,chunk:f.chunk,epoch:b.epoch,track:b.track,index,single:b.single,cutoff:b.cutoff,duration:f.duration,labels:[c.catalogueLabels[r[3]],c.catalogueLabels[r[4]]],agree:r[3]===r[4],thumb:r[5],other:true};
+   individual.push(annotate({...e,history:[e],nomination:summarizeNominations([e])}));seen.add(k);
+  }
+  individual.sort((a,b)=>a.time-b.time||a.index-b.index);
+  const raw={commercial,fleeting:individual},attention={commercial:commercial.filter(e=>e.role==='P'),fleeting:individual.filter(e=>e.role==='P')};
+  need(seen.size===302&&commercial.length===30&&individual.length===199&&individual.filter(e=>e.other).length===57,'All playable observations preserved');
+  need(attention.commercial.length===24&&attention.fleeting.length===85,'Actual advisory partition mismatch');
+  return {...m,raw,attention,roleFor};
+ }
  function label(r){return r[2]+(r[3]?' '+r[3]:' · number unavailable');}
  function printContext(r){return r[4].split('/').slice(1).join('/').replace(/-/g,' ')+' · '+r[6];}
  function grouped(events){const groups=[];for(const e of events){const g=groups.at(-1);if(g&&g.time===e.time)g.events.push(e);else groups.push({time:e.time,events:[e]});}return groups;}
@@ -59,5 +93,5 @@
  // Every group has an actual media anchor; groups at equal timestamps are coalesced.
  function offsetAt(anchors,t,end){if(!anchors.length||!Number.isFinite(t))return 0;let i=0;while(i+1<anchors.length&&t>=anchors[i+1].time)i++;const a=anchors[i],next=anchors[i+1]||{time:end,x:a.x+a.width};if(t<=a.time||next.time<=a.time)return a.x;const u=Math.max(0,Math.min(1,(t-a.time)/(next.time-a.time)));return a.x+(next.x-a.x)*u;}
  function visibleAt(events,t){return Number.isFinite(t)?events.filter(e=>e.time<=t+1e-9):[];}
- return {PIN,THUMB,validate,makeModel,label,printContext,summarizeNominations,boundaryReviews,describeCandidate,grouped,offsetAt,visibleAt};
+ return {PIN,ROLE_PIN,THUMB,validate,makeModel,validateRoles,roleRoster,withRoles,label,printContext,summarizeNominations,boundaryReviews,describeCandidate,grouped,offsetAt,visibleAt};
 });

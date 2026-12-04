@@ -125,7 +125,7 @@ for(const name of ['audio-inputs.json',...Object.values(dspInputs.assets).map(a=
  const rel='streaming-lab/dsp-analysis-nov22/'+name,filename=path.join(dest,rel);
  checks[rel]={sha256:sha(filename),bytes:fs.statSync(filename).size};
 }
-for(const asset of ['streaming-demo/reveal/index.html','streaming-demo/reveal/reveal.css','streaming-demo/reveal/reveal-core.js','streaming-demo/reveal/reveal.js','streaming-demo/reveal/reveal-tickers.js','streaming-demo/reveal/projection.json','streaming-demo/reveal/ticker-data.json','streaming-demo/reveal-tickers/index.html','streaming-demo/reveal-tickers/styles.css','streaming-demo/reveal-tickers/tape-core.js','streaming-demo/reveal-tickers/app.js','streaming-demo/reveal-tickers/evidence.json','streaming-demo/reveal-tickers/thumbs-af3d809d.webp']){
+for(const asset of ['streaming-demo/reveal/index.html','streaming-demo/reveal/reveal.css','streaming-demo/reveal/reveal-core.js','streaming-demo/reveal/reveal.js','streaming-demo/reveal/reveal-tickers.js','streaming-demo/reveal/projection.json','streaming-demo/reveal/ticker-data.json','streaming-demo/reveal-tickers/index.html','streaming-demo/reveal-tickers/styles.css','streaming-demo/reveal-tickers/tape-core.js','streaming-demo/reveal-tickers/app.js','streaming-demo/reveal-tickers/evidence.json','streaming-demo/reveal-tickers/roles.json','streaming-demo/reveal-tickers/thumbs-af3d809d.webp']){
   const filepath=path.join(dest,asset); checks[asset]={sha256:sha(filepath),bytes:fs.statSync(filepath).size};
 }
 const originalMedia=checks['streaming-demo/assets/nov17-participation.mp4'];

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
+<meta name="theme-color" content="#071b29">
+<meta name="description" content="Original full-height livestream beside two speech and two card-candidate tapes.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Reveal · Four-Ticker Replay | Human LAIer</title>
+<link rel="stylesheet" href="../nine-tickers/styles.css">
+<link rel="stylesheet" href="styles.css">
+<script src="../reveal/reveal-core.js" defer></script>
+<script src="../reveal/reveal-tickers.js" defer></script>
+<script src="tape-core.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#video">Skip to original video</a>
+<main class="studio" aria-label="Full-height livestream and four scrolling evidence tickers">
+ <header class="mast"><a class="mark" href="../" aria-label="Human LAIer streaming demo"><img src="../assets/human-laier-dark.svg" width="62" height="28" alt="Human LAIer"></a><strong>REVEAL / FOUR-TICKER REPLAY</strong><span class="source-name">@HUATZAITCG · 22 NOV 2026</span><span class="mast-purpose">ORIGINAL VIDEO · RECORDED REVIEW</span><a class="back" href="../../streaming-lab/nine-tickers-nov22/">Nine-ticker lab</a></header>
+ <section class="video-column" aria-label="Original portrait livestream video">
+  <div class="screen"><video id="video" playsinline preload="metadata" aria-label="Original November 22 livestream excerpt"></video><svg id="overlay" viewBox="0 0 640 1280" preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false"></svg><span id="videoError" class="video-error" hidden>Original video unavailable.</span></div>
+ </section>
+ <div class="right-panel">
+  <nav class="transport" aria-label="Playback and ticker controls"><button id="play" type="button" class="block-btn">Play</button><span id="currentClock" class="clock">00:00</span><label class="seek-label"><span class="sr-only">Playback position</span><input id="seek" type="range" min="0" max="1" step=".001" value="0" disabled></label><span id="endClock" class="clock">00:39</span><button id="mute" type="button" class="block-btn">Unmute</button><label class="speed-label" for="speed">SPEED <select id="speed"><option value=".5">.5×</option><option value=".75">.75×</option><option value="1" selected>1×</option><option value="1.25">1.25×</option></select></label><label class="motion-label"><input id="tickerMotion" type="checkbox" checked>Pan</label><label class="motion-label reveal-toggle"><input id="master" type="checkbox" checked>Reveal</label></nav>
+  <section class="tickers" aria-label="Two speech and two detection tapes">
+   <div class="ticker-bar"><strong>EVIDENCE <span class="header-detail">/ LANE</span></strong><div class="ticker-key"><span><i class="key-domain" aria-hidden="true"></i> Card candidate</span><span><i class="key-change" aria-hidden="true"></i> Fleeting</span></div><span id="cueText">SOURCE TIME</span></div>
+   <div class="ticker-set basic" id="speechRows">
+    <div class="ticker-row" data-lane="baseline"><div class="ticker-model"><span class="model-index">01</span><div class="model-title"><strong>Base.en</strong><small>Stock Whisper</small></div></div><div class="ticker-surface"><div class="ticker-viewport"><div class="ticker-line ticker-tape" id="baselineTape" data-continuous-source-tape="true"></div></div></div><div class="ticker-meta"><span class="ticker-badge">RAW MIX</span></div></div>
+    <div class="ticker-row" data-lane="research"><div class="ticker-model"><span class="model-index">02</span><div class="model-title"><strong>Human LAIer</strong><small>Singlish + context</small></div></div><div class="ticker-surface"><div class="ticker-viewport"><div class="ticker-line ticker-tape" id="researchTape" data-continuous-source-tape="true"></div></div></div><div class="ticker-meta"><span class="ticker-badge">ROLES + CTX</span></div></div>
+   </div>
+   <div class="ticker-set focused" id="commercialRows">
+    <div class="ticker-row detection-row" data-lane="commercial"><div class="ticker-model"><span class="model-index">03</span><div class="model-title"><strong>Commercial</strong><small>Exposure proxy</small></div></div><div class="ticker-surface"><div class="ticker-viewport"><div class="ticker-line ticker-tape" id="commercialTape" data-continuous-source-tape="true"></div></div></div><div class="ticker-meta"><span class="ticker-badge" id="commercialCount">—</span><small>Observed spans</small></div></div>
+   </div>
+   <div class="ticker-set glossary" id="fleetingRows">
+    <div class="ticker-row detection-row" data-lane="fleeting"><div class="ticker-model"><span class="model-index">04</span><div class="model-title"><strong>Brief / fleeting</strong><small>Single observations</small></div></div><div class="ticker-surface"><div class="ticker-viewport"><div class="ticker-line ticker-tape" id="fleetingTape" data-continuous-source-tape="true"></div></div></div><div class="ticker-meta"><span class="ticker-badge" id="fleetingCount">—</span><small>Observed proposals</small></div></div>
+   </div>
+  </section>
+  <aside class="metrics" aria-label="Compact evidence summary"><div class="metrics-heading"><strong>RETAINED VISUAL EVIDENCE</strong><span>UNRESOLVED IDENTITIES · NO SALE CLAIMS</span></div><div class="kpis"><div class="kpi"><strong id="mapped">191</strong><span>FRAMES</span></div><div class="kpi"><strong id="proposals">302</strong><span>PROPOSALS</span></div><div class="kpi"><strong id="repeated">30</strong><span>REPEATED</span></div><div class="kpi"><strong id="brief">142</strong><span>FLEETING</span></div></div><div class="inspection"><strong id="frameState">Awaiting presented source frame</strong><span id="frameDetail">Exact frame evidence only; no filled gaps.</span><button id="prev" type="button" class="block-btn" disabled>Previous</button><button id="next" type="button" class="block-btn" disabled>Next</button></div></aside>
+  <footer class="foot"><span id="audioStatus" role="status">Loading verified evidence…</span><span class="disclaimer">CANDIDATES, NOT ACCEPTED PRINTS</span><details class="notes"><summary>DATA NOTES</summary><div class="notes-panel"><strong>Recorded review, not live inference.</strong><p>Two speech lanes reuse exact same-source stock base.en and selected Singlish role-gated participant/product context outputs. Block panning is a visual interpolation, not verified word timing or an accuracy verdict. No chat or ASR feedback changes vision.</p><p>Both detection lanes use original measured proposals. Commercial is an owner-authorized exposure-length proxy: repeated primary observations within a chunk-local content epoch and geometry track; each group appears at its last retained observation with measured first-to-last span. Gaps are unknown, not continuous dwell, and no end-of-presentation, intention, physical identity, purchase or sale is established. Fleeting means a retained single-observation hypothesis. The tape never fills missing observations.</p><p>Card titles, collector numbers, set and language come from the exact catalogue assertion for each retained EN/JA and global top visual candidate. Same asset in both scopes is not proof of correctness. Disagreements display both; absent printed numbers remain unavailable. All exact print identities remain unresolved. Thumbnail pixels are masked crops of the actual source observation, not catalogue reference images.</p><p>192 original measured frames / 303 proposals, one source picture absent from the public remux. The 191 playable frames / 302 proposals match exact source RGB and timestamps. <a href="../reveal/">Original Reveal</a> · <a href="../../streaming-lab/nine-tickers-nov22/">Unchanged nine-ticker lab</a>.</p><p><a href="https://github.com/HumanLAIer/hl-livestream-pilot/actions/runs/47295519643">Recognition audit</a> · <a href="https://github.com/HumanLAIer/hl-livestream-pilot/actions/runs/45513947187">Speech study</a></p></div></details></footer>
+ </div>
+</main>
+</body>
+</html>

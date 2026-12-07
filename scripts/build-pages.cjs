@@ -12,6 +12,7 @@ const required=[
   'contribute/index.html','contribute/session.html','contribute/app.js','contribute/style.css',
   'index.html','CNAME','.nojekyll','streaming-demo/index.html',
   'streaming-demo/app.js','streaming-demo/ux.css',
+  'streaming-demo/focused-fighters/index.html','streaming-demo/focused-fighters/core.js','streaming-demo/focused-fighters/app.js','streaming-demo/focused-fighters/style.css',
   'streaming-demo/featured-bootstrap.js','streaming-demo/featured-evidence.js',
   'streaming-demo/participation-source-asr.js',
   'streaming-demo/assets/nov17-participation-asr.json',
@@ -73,13 +74,14 @@ require('./verify-reveal-tickers.cjs').run(revealProjection);
 require('./verify-reveal-tape.cjs').run(revealProjection,revealTickerData);
 cp.execFileSync(process.execPath,['scripts/verify-reveal-tape-pause.cjs'],{cwd:root,stdio:'inherit',timeout:30000});
 require('./stage-reveal-tape.cjs').stage(root,dest,revealProjection,revealTickerData);
+require('./verify-focused-fighters.cjs').run(dest);
 for(const item of required)
   if(!fs.existsSync(path.join(dest,item)))throw Error('Missing deployed asset: '+item);
 assert.equal(fs.readFileSync(path.join(dest,'CNAME'),'utf8').trim(),'humanlaier.com');
 // A new release always gets a new JavaScript/CSS URL, even when the source
 // HTML or its fixed historical query strings are unchanged.
 for(const page of ['contribute/index.html','contribute/session.html','index.html','thanks.html','streaming-demo/index.html',
-                   'streaming-demo/nine-tickers/index.html','streaming-demo/manual-review/index.html','streaming-demo/reveal/index.html','streaming-demo/reveal-tickers/index.html','streaming-lab/index.html','streaming-lab/nine-tickers-nov22/index.html','streaming-lab/ten-tickers-nov22/index.html','streaming-lab/coats-guarded-nov22/index.html','streaming-lab/speaker-roles-nov22/index.html','streaming-lab/speaker-roles-persistent-nov22/index.html','streaming-lab/architecture-decision-nov22/index.html','streaming-lab/dsp-analysis-nov22/index.html',
+                   'streaming-demo/nine-tickers/index.html','streaming-demo/manual-review/index.html','streaming-demo/reveal/index.html','streaming-demo/reveal-tickers/index.html','streaming-demo/focused-fighters/index.html','streaming-lab/index.html','streaming-lab/nine-tickers-nov22/index.html','streaming-lab/ten-tickers-nov22/index.html','streaming-lab/coats-guarded-nov22/index.html','streaming-lab/speaker-roles-nov22/index.html','streaming-lab/speaker-roles-persistent-nov22/index.html','streaming-lab/architecture-decision-nov22/index.html','streaming-lab/dsp-analysis-nov22/index.html',
                    'singlish-compare/index.html']){
   const filepath=path.join(dest,page);
   const html=fs.readFileSync(filepath,'utf8').replace(
@@ -125,7 +127,7 @@ for(const name of ['audio-inputs.json',...Object.values(dspInputs.assets).map(a=
  const rel='streaming-lab/dsp-analysis-nov22/'+name,filename=path.join(dest,rel);
  checks[rel]={sha256:sha(filename),bytes:fs.statSync(filename).size};
 }
-for(const asset of ['streaming-demo/reveal/index.html','streaming-demo/reveal/reveal.css','streaming-demo/reveal/reveal-core.js','streaming-demo/reveal/reveal.js','streaming-demo/reveal/reveal-tickers.js','streaming-demo/reveal/projection.json','streaming-demo/reveal/ticker-data.json','streaming-demo/reveal-tickers/index.html','streaming-demo/reveal-tickers/styles.css','streaming-demo/reveal-tickers/tape-core.js','streaming-demo/reveal-tickers/app.js','streaming-demo/reveal-tickers/evidence.json','streaming-demo/reveal-tickers/roles.json','streaming-demo/reveal-tickers/continuity.json','streaming-demo/reveal-tickers/thumbs-af3d809d.webp']){
+for(const asset of ['streaming-demo/reveal/index.html','streaming-demo/reveal/reveal.css','streaming-demo/reveal/reveal-core.js','streaming-demo/reveal/reveal.js','streaming-demo/reveal/reveal-tickers.js','streaming-demo/reveal/projection.json','streaming-demo/reveal/ticker-data.json','streaming-demo/reveal-tickers/index.html','streaming-demo/reveal-tickers/styles.css','streaming-demo/reveal-tickers/tape-core.js','streaming-demo/reveal-tickers/app.js','streaming-demo/reveal-tickers/evidence.json','streaming-demo/reveal-tickers/roles.json','streaming-demo/reveal-tickers/continuity.json','streaming-demo/reveal-tickers/thumbs-af3d809d.webp','streaming-demo/focused-fighters/index.html','streaming-demo/focused-fighters/core.js','streaming-demo/focused-fighters/app.js','streaming-demo/focused-fighters/style.css']){
   const filepath=path.join(dest,asset); checks[asset]={sha256:sha(filepath),bytes:fs.statSync(filepath).size};
 }
 const originalMedia=checks['streaming-demo/assets/nov17-participation.mp4'];

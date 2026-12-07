@@ -782,6 +782,7 @@ async function rootPages(browser){
        await sourceChat(browser);
        await require('./verify-reveal-browser.cjs').revealBrowser(browser,origin,remote);
        await require('./verify-reveal-tape-browser.cjs').tapeBrowser(browser,origin,remote);
+       await require('./verify-focused-fighters-browser.cjs').focusedBrowser(browser,origin,remote);
        if(!remote){
          await videoFallback(browser); // Don't intentionally disrupt live media.
          await sourceEvidenceFailureMatrix(browser);

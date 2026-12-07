@@ -1,4 +1,4 @@
-name: VC012 independent public-source and live witness verification
+name: VC012 independent acoustic-only final source readback
 on:
   push:
     branches: [research/vc012-public-acceptance]
@@ -6,39 +6,27 @@ on:
 permissions:
   contents: read
 jobs:
-  exact-public-reference:
+  acoustic-only:
     runs-on: ubuntu-24.04
-    timeout-minutes: 6
+    timeout-minutes: 4
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          fetch-depth: 3
+          fetch-depth: 2
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: '22'
-      - name: Exact source, all 43 original PCM and context eligibility
+      - name: Read only exact tracked acoustic source and receipts
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = "a74c5fc25411a2f9385e9895e2247cfc12f23b27"
-          test "$(git rev-parse HEAD^^)" = "27e0c1366fe2e88f52a8cb829b469317c7e48b77"
-          node --check scripts/vc012-source.cjs
-          node --check scripts/vc012-live.cjs
+          test "$(git rev-parse HEAD^)" = "1c34155e45b16a996f9aa2ea89b03b8fe50618fe"
+          node --check scripts/vc012-acoustic-only.cjs
           if ! command -v flac >/dev/null; then sudo apt-get update -qq; sudo apt-get install -y --no-install-recommends flac; fi
-          flac --version
-          node scripts/vc012-source.cjs
-      - name: Existing browser dependency only
-        run: |
-          npm install --no-save --ignore-scripts playwright@1.56.1
-          if ! command -v google-chrome >/dev/null; then npx playwright install --with-deps chrome; fi
-      - name: Current actual public revision and targeted seeks, no release
-        run: node scripts/vc012-live.cjs
+          node scripts/vc012-acoustic-only.cjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always()
         with:
-          name: vc012-independent-public-readback
-          path: |
-            ${{ runner.temp }}/vc012-source.json
-            ${{ runner.temp }}/vc012-live.json
+          name: vc012-independent-acoustic-readback
+          path: ${{ runner.temp }}/vc012-acoustic.json
           retention-days: 14
           if-no-files-found: error

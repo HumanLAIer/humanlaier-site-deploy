@@ -2,7 +2,21 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const F=require('../streaming-demo/focused-fighters/core.js'),C=require('../streaming-demo/reveal/reveal-core.js');
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
+function layoutSource(root){
+ const ref=path.join(root,'streaming-demo/reveal-tickers'),dst=path.join(root,'streaming-demo/focused-fighters');
+ const blob=b=>crypto.createHash('sha1').update(Buffer.concat([Buffer.from('blob '+b.length+'\0'),b])).digest('hex');
+ const strip=s=>s.replace(/\?release=[a-f0-9]{12}(?=["'])/g,'');
+ const approved=strip(fs.readFileSync(path.join(ref,'index.html'),'utf8')).replace('<a class="back" href="../focused-fighters/">Full recording</a>','<a class="back" href="../../streaming-lab/nine-tickers-nov22/">Nine-ticker lab</a>');
+ assert.equal(blob(Buffer.from(approved)),'9e6ca9db99de626494e42ea2206ded690e1d1dba','Pinned reference HTML');
+ assert.equal(blob(fs.readFileSync(path.join(ref,'styles.css'))),'b86885ad3c54249585212428e611003e22238fca');assert.equal(blob(fs.readFileSync(path.join(root,'streaming-demo/nine-tickers/styles.css'))),'30277ee4d3b7f1196a5f63329ebb42b94587c680');
+ const beforeFooter=s=>s.split('<footer class="foot">')[0];
+ const expected=beforeFooter(approved).replace('<link rel="stylesheet" href="styles.css">','<link rel="stylesheet" href="../reveal-tickers/styles.css">').replace('<script src="tape-core.js" defer></script>','<script src="../reveal-tickers/tape-core.js" defer></script>\n<script src="core.js" defer></script>').replace('Original November 22 livestream excerpt','Original November 22 livestream recording').replace('00:39</span>','10:27</span>');
+ const candidate=strip(fs.readFileSync(path.join(dst,'index.html'),'utf8'));
+ assert.equal(beforeFooter(candidate),expected,'Default approved DOM must be byte-equivalent except exact source/clock/script substitutions');assert.equal((candidate.match(/<details class="notes/g)||[]).length,2);assert(!candidate.includes('style.css"'));assert(!candidate.includes('class="panel"'));assert(!candidate.includes('class="intro"'));
+ console.log('FOCUSED_FIGHTERS_PINNED_LAYOUT_SOURCE_PASS');
+}
 function run(root){
+ layoutSource(root);
  const buffers=Object.entries(F.ASSETS).map(([p,d])=>{const b=fs.readFileSync(path.join(root,p.slice(1)));assert.equal(sha(b),d,p);return b;});
  const [m,d,p,t,c,r,x]=buffers.slice(0,7).map(b=>JSON.parse(b));
  const v=F.model(m,d,p,t,c,r,x);

@@ -3,7 +3,7 @@
   "sourceManifest": "7c298edc8490246fc5461f9332e5161f188c16dd16cec40829d65bcd3ff94e6b",
   "comparison": "0eeea83be1955b5a350a616618d8f1c5970510b8111d00dac3b8833b31120f3a",
   "speech": "5423fa1329e6b94ee227d6f9689fb6261c78ced25003bb646abbc527e2633b27",
-  "scope": "independent_review_only",
+  "scope": "retrospective_human_reviewed_and_independent_review",
   "rows": [
     {
       "kind": "review_only_native_alternative",
@@ -55,5 +55,70 @@
     }
   ],
   "newDecodes": 0,
-  "automaticCorrections": 0
+  "automaticCorrections": 0,
+  "peerComparison": "8669a3403f609db40ee427842d4446852c292c0e21b7284850d43edcd8e486e6",
+  "transfers": [
+    {
+      "kind": "localized_human_reviewed_peer_transfer",
+      "clip": "clip000",
+      "part": "part_000000.ts",
+      "source": "b7c3ab99be789c6e76752dd2a92813477000ce14b4aac7f489d29defa11192b4",
+      "frames": [
+        0,
+        240000
+      ],
+      "wav": "a0df86be22ad6155a5e86d093e4ee815c835351f7efd2dbd6f1e39e29cb566b9",
+      "rawPcm": "9dc34c7ec7ecb3c59261834d26db240052676c94776bdd4c59650a43eee6a159",
+      "rawTextSha256": "df34dbff898dd125e5ad238105143c57879c9ae9a003d71103844a6b425f3a7f",
+      "span": [
+        59,
+        66
+      ],
+      "original": "gang ah",
+      "replacement": "Gengar",
+      "manual": {
+        "reviewDataSha256": "642f30c98b1e53ae208e17599c831f8c83be8359de4838cc11778af02efcd52b",
+        "annotation": "packed|music-only-packed-000|A|59:66",
+        "sourceRunId": 45655664771,
+        "sourceRangesFrames": [
+          [
+            0,
+            453920
+          ]
+        ],
+        "receipt": "b0235cc78fc4da03943691f791f68eaa17b0feb38eda72832ea7bf5b836101ee",
+        "inputPcm": "9ab6677996a7b9bc6fd78772f68aafdc2cfd85f8d6bc531da4adbaccfc1f9917",
+        "textSha256": "3dfe26fd7b08cb7b08d50f6e1e3bfa1bd5118fbbf408f9839f0dd06c9362b8b5",
+        "anchorOffset": 0,
+        "anchorOccurrences": 1,
+        "span": [
+          59,
+          66
+        ],
+        "decision": "manual",
+        "replacement": "gengar",
+        "reviewedAt": "2026-11-25T17:23:24.408Z",
+        "overlaps": [],
+        "wordTimingVerified": false
+      },
+      "peer": {
+        "sourceRunId": 45353713564,
+        "lane": "coats-large-v2--focused",
+        "receipt": "1b62bd4f852b19da8f109f457992340536ce8a08fdbd2dfb1c64353451125f52",
+        "controlLane": "coats-large-v2--control",
+        "controlReceipt": "663c8a198eccf5e00b2c294902011135f00d5b7285928c1f043e5dcad5f8b670",
+        "wordTimingVerified": false
+      },
+      "authority": "https://github.com/HumanLAIer/hl-livestream-pilot/issues/215#issuecomment-7499320868",
+      "acousticTruth": null,
+      "causalAvailability": null
+    }
+  ],
+  "transferCensus": {
+    "annotations": 58,
+    "nonoverlapManual": 37,
+    "containedPairs": 27,
+    "uniqueFullAnchors": 1,
+    "completePeerMatches": 1
+  }
 }

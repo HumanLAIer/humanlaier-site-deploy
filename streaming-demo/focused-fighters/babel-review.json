@@ -120,5 +120,133 @@
     "containedPairs": 27,
     "uniqueFullAnchors": 1,
     "completePeerMatches": 1
-  }
+  },
+  "ownerCorrections": [
+    {
+      "kind": "localized_owner_reviewed_lexical_correction",
+      "clip": "clip019",
+      "part": "part_000000.ts",
+      "source": "b7c3ab99be789c6e76752dd2a92813477000ce14b4aac7f489d29defa11192b4",
+      "frames": [
+        4560000,
+        4800000
+      ],
+      "wav": "69ee88bde7785797e5df79b8a79932115a02f94cab3b133318e4b4ae575a7235",
+      "rawPcm": "75389f0a9a25e5b979934d00b034647b0c66f780e587d8dda2595e15bc0f4ad2",
+      "rawTextSha256": "f0f88378984aea5bf822673cc8d0ccfd976d183ab1cc7b38410b19fda71ccf17",
+      "span": [
+        0,
+        7
+      ],
+      "original": "carbing",
+      "replacement": "Carbink",
+      "authority": "https://github.com/HumanLAIer/hl-livestream-pilot/issues/215#issuecomment-7499585465",
+      "reviewer": "owner",
+      "reviewDecision": "retrospective_lexical_positive",
+      "witness": {
+        "kind": "independently_reviewed_source_local_lead",
+        "review": "https://github.com/HumanLAIer/hl-livestream-pilot/issues/216#issuecomment-7499184587",
+        "part": 0,
+        "ordinal": 5700,
+        "rgb": "f86a935e84341ea52091cb1ab4cbd0218b34a75aeda8ae78a00a0f6e297b3fd0",
+        "mediaTicks": 25654860,
+        "timeBase": 90000,
+        "decoderSamples": [
+          4560000,
+          4570240
+        ],
+        "sampleRate": 16000,
+        "relation": "picture_in_reported_decoder_lead_interval",
+        "wordTimingVerified": false,
+        "identityVerified": false
+      },
+      "acousticTruth": null,
+      "causalAvailability": null,
+      "automaticCorrection": false
+    },
+    {
+      "kind": "localized_owner_reviewed_lexical_correction",
+      "clip": "clip025",
+      "part": "part_000001.ts",
+      "source": "cdf7c1245b2e2ef2ceb3c668dfdad04a8468b2752eaeded1c482a1aea2dd5827",
+      "frames": [
+        960000,
+        1200000
+      ],
+      "wav": "c4ca311ff993b290eb9980988001fa9cd91941a6d70ab27ca7bffac06d3c6863",
+      "rawPcm": "3e4befcab633f4f88875190c8663efafa1ac7a4549f22914162fe6d8e78fda17",
+      "rawTextSha256": "e1b7623124b18399b75a38db85fa68748ec81707ea9661d3a5ec51eb7071591e",
+      "span": [
+        7,
+        12
+      ],
+      "original": "wampo",
+      "replacement": "Wurmple",
+      "authority": "https://github.com/HumanLAIer/hl-livestream-pilot/issues/215#issuecomment-7499585465",
+      "reviewer": "owner",
+      "reviewDecision": "retrospective_lexical_positive",
+      "witness": {
+        "kind": "independently_reviewed_source_local_lead",
+        "review": "https://github.com/HumanLAIer/hl-livestream-pilot/issues/216#issuecomment-7499184587",
+        "part": 1,
+        "ordinal": 1364,
+        "rgb": "54fae353ca056694d37d7b9e7e5481d83ad43d7425829308ca0d7783757d772d",
+        "mediaTicks": 6147180,
+        "timeBase": 90000,
+        "decoderSamples": [
+          995861,
+          1106261
+        ],
+        "sampleRate": 16000,
+        "relation": "picture_in_reported_decoder_lead_interval",
+        "wordTimingVerified": false,
+        "identityVerified": false
+      },
+      "acousticTruth": null,
+      "causalAvailability": null,
+      "automaticCorrection": false
+    },
+    {
+      "kind": "localized_owner_reviewed_lexical_correction",
+      "clip": "clip028",
+      "part": "part_000001.ts",
+      "source": "cdf7c1245b2e2ef2ceb3c668dfdad04a8468b2752eaeded1c482a1aea2dd5827",
+      "frames": [
+        1680000,
+        1920000
+      ],
+      "wav": "463076f9ec1119b59068eb63c683994d7fe028636ba1927d0ef4715ab5621c36",
+      "rawPcm": "4125962204ce3aae29ecab389600e860a9760b81fb1acbe23fb347248a989daf",
+      "rawTextSha256": "c037c6615f7b9a171cb3885d264949aed5e57627c18b874a530642b6dae7323a",
+      "span": [
+        0,
+        8
+      ],
+      "original": "cloud on",
+      "replacement": "Groudon",
+      "authority": "https://github.com/HumanLAIer/hl-livestream-pilot/issues/215#issuecomment-7499585465",
+      "reviewer": "owner",
+      "reviewDecision": "retrospective_lexical_positive",
+      "witness": {
+        "kind": "independently_reviewed_source_local_lead",
+        "review": "https://github.com/HumanLAIer/hl-livestream-pilot/issues/216#issuecomment-7499184587",
+        "part": 1,
+        "ordinal": 2104,
+        "rgb": "ae3a614b606d0e7db9e00b062d03f04d545dc4a9978ab86bdca66ef3be986f63",
+        "mediaTicks": 9477810,
+        "timeBase": 90000,
+        "decoderSamples": [
+          1680021,
+          1696021
+        ],
+        "sampleRate": 16000,
+        "relation": "picture_in_reported_decoder_lead_interval",
+        "wordTimingVerified": false,
+        "identityVerified": false
+      },
+      "acousticTruth": null,
+      "causalAvailability": null,
+      "automaticCorrection": false
+    }
+  ]
 }

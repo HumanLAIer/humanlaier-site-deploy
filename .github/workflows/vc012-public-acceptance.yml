@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          fetch-depth: 2
+          fetch-depth: 3
           persist-credentials: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
@@ -20,10 +20,12 @@ jobs:
       - name: Exact source, all 43 original PCM and context eligibility
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = "27e0c1366fe2e88f52a8cb829b469317c7e48b77"
+          test "$(git rev-parse HEAD^)" = "a74c5fc25411a2f9385e9895e2247cfc12f23b27"
+          test "$(git rev-parse HEAD^^)" = "27e0c1366fe2e88f52a8cb829b469317c7e48b77"
           node --check scripts/vc012-source.cjs
           node --check scripts/vc012-live.cjs
-          ffmpeg -version | head -1
+          if ! command -v flac >/dev/null; then sudo apt-get update -qq; sudo apt-get install -y --no-install-recommends flac; fi
+          flac --version
           node scripts/vc012-source.cjs
       - name: Existing browser dependency only
         run: |

@@ -151,5 +151,44 @@
   const ranks=retained?retainedPictureSearch(retained,q.trim()):null;
   return {audio,visual,ranks,relation:'unresolved',coverage:retained?.coverage||null,fullSpeech:!!speech,optimized:!!review};
  }
- return {contextSearch,retainedOverlay,RETAINED_OVERLAY_PATH,RETAINED_OVERLAY_PIN,RETAINED_PICTURE_PATH,RETAINED_PICTURE_PIN,retainedPictureEvidence,retainedPictureAt,retainedPictureSearch,COMMERCIAL_PATH,COMMERCIAL_PIN,NOV17_COMPARISON,NOV17_COMPARISON_PIN,NOV17_MANIFEST,NOV17_MANIFEST_PIN,commercialEvidence,commercialQuery,commercialFilter,parseCommercial,REVIEW_PATH,REVIEW_PIN,optionalReview,typedQuery,ASSETS,LANE_IDS,RATE,model,partAt,frameAt,blockAt,locate,picture,target,inspect,search,NATIVE_PATH,NATIVE_PIN,nativeEvidence,informed,key,stepPicture,visualTime,visualView,visualSnapshot,MULTIPART_PATH,MULTIPART_PIN,SPEECH_PATH,SPEECH_PIN,multipart,fullSpeech,selective};
+ // Babel Fish: source-local retrospective review. No transcript replacement or acoustic claim.
+ const BABEL_PATH='/streaming-demo/focused-fighters/babel-review.json',BABEL_PIN='e87fff64bb386d0428c10d05127b397598f86a22a4108b0a5eb46b9554c4e9ff';
+ // Narrow literal edit proximity is nomination only, never phonetic probability or transcript selection.
+ const BABEL_PROTECTED=new Set('basic energy trainer rocket team pokemon ability attack damage bench discard attach switch retreat active stage health points mega supporter item stadium special water fire metal grass psychic lightning fighting dark dragon colorless thank happy other first another little hundred thousand twenty thirty forty fifty sixty seventy eighty ninety zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen money dollar dollars sgd usd price paid payment claim claimed sold bid bids only not never no yes can cant cannot will wont shall must could should would'.split(' '));
+ function oneEdit(a,b){if(a===b||Math.min(a.length,b.length)<5||Math.abs(a.length-b.length)>1||a[0]!==b[0])return false;let i=0,j=0,k=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue;}if(++k>1)return false;if(a.length>=b.length)i++;if(b.length>=a.length)j++;}return k+(a.length-i)+(b.length-j)===1;}
+ const sourceOutput=o=>!!(o&&typeof o.text==='string'&&o.text.trim()&&!o.skipReason&&!o.generationTokenLimitReached&&!o.repeatWords&&sha(o.inputPcmSha256));
+ function babelReview(m,d,speech,retained,x){
+  need(m.multipart&&speech?.size===m.clips.length&&x?.schema==='hl-babel-source-review-v1'&&x.sourceManifest===MANIFEST&&x.comparison===ASSETS['/streaming-lab/architecture-decision-nov22/comparison.json']&&x.speech===SPEECH_PIN&&x.scope==='independent_review_only'&&x.newDecodes===0&&x.automaticCorrections===0&&Array.isArray(x.rows)&&x.rows.length<=m.clips.length,'Babel review provenance');
+  const approved=new Map(),rows=new Map();
+  for(const a of x.rows){
+   const c=m.clips.find(z=>z.id===a.clip),p=c&&m.parts[c.part],base=c&&speech.get(c.id),src=c&&d.clips.find(z=>z.id===c.id),o=src?.outputs[a.lane],raw=src?.outputs['2'],earlier=a.earlier&&speech.get(a.earlier.clip),prior=m.clips.find(z=>z.id===a.earlier?.clip);
+   need(c&&p&&base&&src&&raw&&o&&!approved.has(c.id)&&a.kind==='review_only_native_alternative'&&a.source===p.sourcePartSha256&&a.part===p.part&&JSON.stringify(a.frames)===JSON.stringify([c.startFrame,c.endFrame])&&a.wav===c.wavSha256&&a.rawPcm===base.pcm&&a.rawPcm===raw.inputPcmSha256&&a.rawText===base.baseline&&a.rawText===raw.text&&base.selected===null&&base.available,'Babel exact source and raw fallback');
+   need(['3','4','5'].includes(a.lane)&&sourceOutput(o)&&o.prompt===''&&o.inputFrames===c.endFrame-c.startFrame&&a.inputPcm===o.inputPcmSha256&&a.alternativeText===o.text&&sha(a.nativeArmReceipt)&&sha(a.rawTextSha256)&&sha(a.alternativeTextSha256)&&/^https:\/\/github\.com\/HumanLAIer\/hl-livestream-pilot\/issues\/215#issuecomment-\d+$/.test(a.independentReview)&&a.acousticTruth===null&&a.acceptedSelection===false,'Babel independently reviewed acoustic alternative');
+   // Exact same token roster except independently reviewed, repeated narrow lexical substitution.
+   // Full original strings are also checked; the protected term is never changed.
+   const b=a.rawText.split(/\s+/),n=a.alternativeText.split(/\s+/),delta=[];
+   need(b.length===n.length&&a.substitution&&/^[a-z]{4,24}$/.test(a.substitution.from)&&/^[a-z]{4,24}$/.test(a.substitution.to)&&!BABEL_PROTECTED.has(a.substitution.from)&&!BABEL_PROTECTED.has(a.substitution.to)&&a.substitution.from!==a.substitution.to,'Babel narrow edit contract');
+   for(let i=0;i<b.length;i++)if(b[i]!==n[i]){need(b[i]===a.substitution.from&&n[i]===a.substitution.to,'Babel unreviewed text difference');delta.push(i);}
+   need(delta.length===a.substitution.count&&delta.length>0&&delta.length<=4&&Array.isArray(a.mappedWordSamples)&&a.mappedWordSamples.length===delta.length&&a.mappedWordSamples.every((s,i)=>Array.isArray(s)&&s.length===2&&s.every(Number.isInteger)&&c.startFrame<=s[0]&&s[0]<s[1]&&s[1]<=c.endFrame&&(!i||s[0]>=a.mappedWordSamples[i-1][1])),'Babel reviewed word offset bounds');
+   need(earlier&&prior&&prior.globalEndFrame<=c.globalStartFrame&&earlier.source===a.earlier.source&&earlier.pcm===a.earlier.pcm&&JSON.stringify(earlier.frames)===JSON.stringify(a.earlier.frames)&&a.earlier.term===a.substitution.to&&words(earlier.baseline).includes(a.earlier.term),'Babel earlier lexical witness');
+   approved.set(c.id,{...a,delta});
+  }
+  // Scope is the original audio block, not a claimed word interval or historical availability.
+  // Use exact calibrated picture intervals; do not count uncalibrated pictures or turn missing ranks into names.
+  for(const c of m.clips){const p=m.parts[c.part],src=d.clips.find(z=>z.id===c.id),base=speech.get(c.id),display=selective(speech,c.id),tokens=new Set(words(display)),frames=m.framesByPart.get(c.part)||[],local=frames.filter(f=>f.time<c.mediaEnd&&f.time+f.duration>c.mediaStart),anchors=frames.filter(f=>c.mediaStart<=f.time&&f.time<c.mediaEnd),labels=[],leads=new Map();
+   for(const f of local){const ref=m.references.get(key(c.part,f.ordinal));if(!ref?.name)continue;labels.push({part:c.part,ordinal:f.ordinal,name:ref.name,time:f.time,rgb:f.rgb});
+    if(!base.available)continue;
+    for(const term of new Set(words(ref.name))){if(term.length<5||BABEL_PROTECTED.has(term)||tokens.has(term)||!/^\p{L}+$/u.test(term))continue;
+     for(const lane of ['1','2','3','4','5']){const o=src.outputs[lane];if(!sourceOutput(o))continue;
+      for(const word of new Set(words(o.text))){if(BABEL_PROTECTED.has(word)||!oneEdit(word,term))continue;const k=term+':'+f.ordinal+':'+word;const old=leads.get(k);if(old)old.lanes.push(lane);else leads.set(k,{term,word,name:ref.name,part:c.part,ordinal:f.ordinal,rgb:f.rgb,lanes:[lane],relation:'same_audio_block_only',acousticTruth:null});}
+     }
+    }
+   }
+   const ranked=retained?anchors.map(f=>retained.by.get(key(c.part,f.ordinal))).filter(Boolean):[],nominated=[...leads.values()].sort((a,b)=>a.term.localeCompare(b.term)||a.ordinal-b.ordinal||a.word.localeCompare(b.word));
+   rows.set(c.id,{clip:c.id,source:p.sourcePartSha256,frames:[c.startFrame,c.endFrame],display,review:approved.get(c.id)||null,referenceLeads:nominated,referencePictures:labels,coverage:{seekableAnchors:anchors.length,measuredAnchors:retained?ranked.filter(r=>r.available).length:null,rankedAnchors:retained?ranked.filter(r=>r.proposals.some(o=>o.scopes.length)).length:null,heldAnchors:retained?ranked.filter(r=>!r.available).length:null},relation:'retrospective_block_context_only',causalAvailability:null,acceptedSelection:false});
+  }
+  need(rows.size===m.clips.length,'Babel all-source closure');return {rows,approved:approved.size,automaticCorrections:0,coverage:retained?.coverage||null};
+ }
+ function babelNote(row){if(!row)return null;if(row.review)return 'Review alternative: '+row.review.substitution.from+' → '+row.review.substitution.to+' ('+row.review.substitution.count+' mentions; unconfirmed)';if(row.referenceLeads.length)return 'Context lead: '+row.referenceLeads.map(r=>r.name).filter((v,i,a)=>a.indexOf(v)===i).slice(0,2).join(' / ')+'? (not spoken-word evidence)';return null;}
+ return {BABEL_PATH,BABEL_PIN,babelReview,babelNote,contextSearch,retainedOverlay,RETAINED_OVERLAY_PATH,RETAINED_OVERLAY_PIN,RETAINED_PICTURE_PATH,RETAINED_PICTURE_PIN,retainedPictureEvidence,retainedPictureAt,retainedPictureSearch,COMMERCIAL_PATH,COMMERCIAL_PIN,NOV17_COMPARISON,NOV17_COMPARISON_PIN,NOV17_MANIFEST,NOV17_MANIFEST_PIN,commercialEvidence,commercialQuery,commercialFilter,parseCommercial,REVIEW_PATH,REVIEW_PIN,optionalReview,typedQuery,ASSETS,LANE_IDS,RATE,model,partAt,frameAt,blockAt,locate,picture,target,inspect,search,NATIVE_PATH,NATIVE_PIN,nativeEvidence,informed,key,stepPicture,visualTime,visualView,visualSnapshot,MULTIPART_PATH,MULTIPART_PIN,SPEECH_PATH,SPEECH_PIN,multipart,fullSpeech,selective};
 });

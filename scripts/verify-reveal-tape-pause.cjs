@@ -52,12 +52,14 @@ async function setup(){
  return {v,get,queue,rafs,p,frames,transforms,expected,seek,start,advance,present,drain,tick};
 }
 async function run(){
- const names=['pause-click-commits-before-media-events','late-callbacks-do-not-move-paused-tapes','paused-backward-seek-and-resume-rebase-clock','incident-215-stalled-presented-clock'];const passed=[];
+ const names=['pause-click-commits-before-media-events','late-callbacks-do-not-move-paused-tapes','paused-backward-seek-and-resume-rebase-clock','incident-215-stalled-presented-clock','incident-47727013916-distinct-late-presented-frame'];const passed=[];
  const h=await setup();await h.seek(h.frames[1]);await h.start();await h.advance(6,5);const before=h.transforms();assert.deepEqual(before,h.expected(6,5));
  await h.get('play').emit('click');assert(h.v.paused);assert.deepEqual(h.queue,['timeupdate','pause'],'Media events deliberately still queued');const held=h.transforms();
  assert.deepEqual(held,h.expected(h.v.currentTime,5),'Incident 47314033764: pause commits official audio and holds last displayed picture');assert(held.slice(0,2).every((x,i)=>x!==before[i]));assert.deepEqual(held.slice(2),before.slice(2));assert.equal(h.get('play').textContent,'Play');assert.equal(h.rafs.size,0);passed.push(names[0]);
  await h.drain();h.tick();h.present(5);await h.v.emit('timeupdate');await h.v.emit('volumechange');assert.deepEqual(h.transforms(),held,'Delayed media/frame callbacks may not move the paused tapes');assert.equal(h.rafs.size,0);passed.push(names[1]);
  await h.seek(h.frames[4]);assert.deepEqual(h.transforms(),h.expected(h.v.currentTime,h.frames[4].time));await h.seek(h.frames[1]);assert.deepEqual(h.transforms(),h.expected(h.v.currentTime,h.frames[1].time));await h.start();await h.advance(8,5);assert.deepEqual(h.transforms(),h.expected(8,5));assert(h.transforms().slice(0,2).every((x,i)=>x!==held[i]));passed.push(names[2]);const stall=h.transforms();h.v.currentTime=12;h.tick();assert.deepEqual(h.transforms().slice(2),stall.slice(2),'Visual lanes do not chase advancing transport while picture stalls');h.present(9);assert.deepEqual(h.transforms(),h.expected(12,9));passed.push(names[3]);
+ // A distinct compositor callback after pause is not the same-time callback above.
+ await h.get('play').emit('click');const paused=h.transforms();await h.drain();h.present(9.05);assert.equal(h.get('frameState').textContent,'Between measured observations','Overlay still follows actual picture');assert.deepEqual(h.transforms(),paused,'Incident 47727013916: distinct late compositor callback must not pan paused tapes');await h.seek(h.frames[1]);assert.deepEqual(h.transforms(),h.expected(h.v.currentTime,5));await h.start();await h.advance(6,5.05);assert.deepEqual(h.transforms(),h.expected(6,5.05));passed.push(names[4]);
  assert.deepEqual(passed,names);for(const n of passed)console.log('REVEAL_TAPE_PAUSE_TEST_PASS '+n);console.log('REVEAL_TAPE_PAUSE_REQUIRED_ROSTER_PASS '+JSON.stringify({required:names,passed}));
 }
 run().catch(e=>{console.error(e);process.exitCode=1;});

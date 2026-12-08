@@ -1,0 +1,223 @@
+{
+  "schema": "hl-dali-retrospective-source-review-v1",
+  "sourceManifest": "7c298edc8490246fc5461f9332e5161f188c16dd16cec40829d65bcd3ff94e6b",
+  "scope": "exposed_development_only",
+  "authority": [
+    "https://github.com/HumanLAIer/hl-livestream-pilot/issues/215#issuecomment-7497685628",
+    "https://github.com/HumanLAIer/hl-livestream-pilot/issues/215#issuecomment-7498611766",
+    "https://github.com/HumanLAIer/hl-livestream-pilot/issues/215#issuecomment-7485293994"
+  ],
+  "groups": [
+    {
+      "part": 1,
+      "source": "cdf7c1245b2e2ef2ceb3c668dfdad04a8468b2752eaeded1c482a1aea2dd5827",
+      "media": "bb099eaa5d8698d490a636550f5c8bff008b3087981dacf514ed3e5ddf13c7bc",
+      "id": "rapid",
+      "kind": "sequence",
+      "reviewRef": "https://github.com/HumanLAIer/hl-livestream-pilot/issues/215#issuecomment-7497685628",
+      "episodes": [
+        {
+          "face": "Stunfisk",
+          "lo": 76503,
+          "hi": 76503,
+          "role": "foreground"
+        },
+        {
+          "face": "Galarian Linoone",
+          "lo": 76653,
+          "hi": 76903,
+          "role": "foreground"
+        },
+        {
+          "face": "Erika's Oddish",
+          "lo": 77053,
+          "hi": 77253,
+          "role": "foreground"
+        },
+        {
+          "face": "Ralts",
+          "lo": 77503,
+          "hi": 77803,
+          "role": "foreground"
+        },
+        {
+          "face": "Raichu",
+          "lo": 77953,
+          "hi": 78303,
+          "role": "foreground"
+        },
+        {
+          "face": "Acerola's Mischief",
+          "lo": 78453,
+          "hi": 78803,
+          "role": "foreground"
+        },
+        {
+          "face": "Larry's Braviary",
+          "lo": 79004,
+          "hi": 81304,
+          "role": "foreground"
+        },
+        {
+          "face": "Swirlix",
+          "lo": 81454,
+          "hi": 84605,
+          "role": "foreground"
+        },
+        {
+          "face": "Darumaka",
+          "lo": 84855,
+          "hi": 85455,
+          "role": "foreground"
+        }
+      ],
+      "leftCensored": true,
+      "rightCensored": true
+    },
+    {
+      "part": 1,
+      "source": "cdf7c1245b2e2ef2ceb3c668dfdad04a8468b2752eaeded1c482a1aea2dd5827",
+      "media": "bb099eaa5d8698d490a636550f5c8bff008b3087981dacf514ed3e5ddf13c7bc",
+      "id": "dunsparce",
+      "kind": "explicit",
+      "reviewRef": "https://github.com/HumanLAIer/hl-livestream-pilot/issues/215#issuecomment-7498611766",
+      "items": [
+        {
+          "kind": "visible_face_continuity_review",
+          "before": "Dunsparce",
+          "after": "Dunsparce",
+          "lo": 36548,
+          "hi": 39049,
+          "anchors": [
+            736,
+            744
+          ],
+          "note": "Reviewed same visible face across hand occlusion; nonadjacent association witness, concurrent proposals at 744/748 unresolved. Not uninterrupted visibility or proposal identity."
+        }
+      ]
+    },
+    {
+      "part": 0,
+      "source": "b7c3ab99be789c6e76752dd2a92813477000ce14b4aac7f489d29defa11192b4",
+      "media": "3ae89dfda321cd21f0b18228845add54e042454fa530c3ac514a8df74cf655ef",
+      "id": "face-change-a",
+      "kind": "explicit",
+      "reviewRef": "https://github.com/HumanLAIer/hl-livestream-pilot/issues/215#issuecomment-7498611766",
+      "items": [
+        {
+          "kind": "appearance_replacement_review",
+          "before": "Carbink",
+          "after": "Pecharunt",
+          "lo": 285054,
+          "hi": 285254,
+          "anchors": [
+            5700,
+            5704
+          ]
+        }
+      ]
+    },
+    {
+      "part": 1,
+      "source": "cdf7c1245b2e2ef2ceb3c668dfdad04a8468b2752eaeded1c482a1aea2dd5827",
+      "media": "bb099eaa5d8698d490a636550f5c8bff008b3087981dacf514ed3e5ddf13c7bc",
+      "id": "face-change-b",
+      "kind": "explicit",
+      "reviewRef": "https://github.com/HumanLAIer/hl-livestream-pilot/issues/215#issuecomment-7498611766",
+      "items": [
+        {
+          "kind": "appearance_replacement_review",
+          "before": "Wurmple",
+          "after": "Exeggutor",
+          "lo": 68302,
+          "hi": 69303,
+          "anchors": [
+            1364,
+            1384
+          ]
+        }
+      ]
+    },
+    {
+      "part": 1,
+      "source": "cdf7c1245b2e2ef2ceb3c668dfdad04a8468b2752eaeded1c482a1aea2dd5827",
+      "media": "bb099eaa5d8698d490a636550f5c8bff008b3087981dacf514ed3e5ddf13c7bc",
+      "id": "role-change",
+      "kind": "explicit",
+      "reviewRef": "https://github.com/HumanLAIer/hl-livestream-pilot/issues/215#issuecomment-7497685628",
+      "items": [
+        {
+          "kind": "role_transition_review",
+          "before": "foreground",
+          "after": "handling",
+          "face": "Kangaskhan ex",
+          "lo": 149914,
+          "hi": 150114,
+          "anchors": [
+            2996,
+            3000
+          ],
+          "note": "Source-reviewed withdrawal; zero proposals at 2996 is not absence."
+        },
+        {
+          "kind": "role_transition_review",
+          "before": "handling",
+          "after": "stand_display",
+          "face": "Kangaskhan ex",
+          "lo": 152365,
+          "hi": 152685,
+          "anchors": [],
+          "note": "Source-reviewed placement interval; no selected endpoint inside this bracket is required or manufactured."
+        },
+        {
+          "kind": "role_presence_review",
+          "before": "stand_display",
+          "after": "stand_display",
+          "face": "Kangaskhan ex",
+          "lo": 153000,
+          "hi": 154000,
+          "anchors": [],
+          "note": "Inspected display anchors only."
+        }
+      ]
+    },
+    {
+      "part": 1,
+      "source": "cdf7c1245b2e2ef2ceb3c668dfdad04a8468b2752eaeded1c482a1aea2dd5827",
+      "media": "bb099eaa5d8698d490a636550f5c8bff008b3087981dacf514ed3e5ddf13c7bc",
+      "id": "coexisting-background",
+      "kind": "explicit",
+      "reviewRef": "https://github.com/HumanLAIer/hl-livestream-pilot/issues/215#issuecomment-7485293994",
+      "items": [
+        {
+          "kind": "role_presence_review",
+          "before": "background",
+          "after": "background",
+          "face": "Static cards and display objects",
+          "lo": 146514,
+          "hi": 152665,
+          "anchors": [],
+          "note": "Reviewed scene includes persistent background while foreground/handling roles change; no continuous occupancy inference."
+        }
+      ]
+    },
+    {
+      "part": 0,
+      "source": "b7c3ab99be789c6e76752dd2a92813477000ce14b4aac7f489d29defa11192b4",
+      "media": "3ae89dfda321cd21f0b18228845add54e042454fa530c3ac514a8df74cf655ef",
+      "id": "source-end",
+      "kind": "boundary",
+      "reviewRef": "https://github.com/HumanLAIer/hl-livestream-pilot/issues/215#issuecomment-7485293994",
+      "side": "right"
+    },
+    {
+      "part": 1,
+      "source": "cdf7c1245b2e2ef2ceb3c668dfdad04a8468b2752eaeded1c482a1aea2dd5827",
+      "media": "bb099eaa5d8698d490a636550f5c8bff008b3087981dacf514ed3e5ddf13c7bc",
+      "id": "source-start",
+      "kind": "boundary",
+      "reviewRef": "https://github.com/HumanLAIer/hl-livestream-pilot/issues/215#issuecomment-7485293994",
+      "side": "left"
+    }
+  ]
+}

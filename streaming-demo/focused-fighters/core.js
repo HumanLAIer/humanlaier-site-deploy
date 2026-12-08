@@ -215,7 +215,17 @@ function projectReviewed(mp,base,overlay,review,authority){
   // Do not manufacture a typed or related join from a corrected name in the same block.
   const lexical=q.terms.length&&Object.keys(q).every(k=>['terms','scope','kind','domain','requires'].includes(k))&&(!q.scope||q.scope==='nov22')&&(!q.kind||q.kind==='asr');
   const reviewed=lexical&&m&&babel?m.clips.flatMap(c=>{const a=selectedReview(m,c,babel),raw=e.rows.find(r=>r.scope==='nov22'&&r.kind==='asr'&&r.clip===c.id&&r.lane==='2'&&r.text===a?.incumbent&&(!r.excluded||q.domain==='any'));return a&&raw&&sourceMatch(a.display,q.terms)?[{clip:c.id,part:c.part,time:c.mediaStart,text:a.display,rawId:raw.id,authority:'retrospective_human_review',accepted:false}]:[];}):[];
-  return {hits,reviewed,status:q.requires?'unresolved_proof':hits.length||reviewed.length?'source_candidates':'no_observed_match_not_absence',requires:q.requires||null,proofUnscoped};
+  // Context on an already-authorized result only; never affects matches, typed events or proof.
+  const peerContext=[];
+  if(m&&babel)for(const r of hits){
+   if(r.scope!=='nov22'||r.kind!=='asr')continue;
+   const c=m.clips.find(z=>z.id===r.clip),p=c&&m.parts[c.part],row=babel.rows.get(r.clip),a=row?.peerReview;
+   if(!c||!p||!a||a.kind!=='localized_peer_review_only'||a.impact!=='quantity unit'||a.acceptedSelection!==false||a.acousticTruth!==null||a.commercialAuthority!==null||a.causalAvailability!==null||row.acceptedSelection!==false||a.clip!==c.id||a.source!==p.sourcePartSha256||a.part!==p.part||a.wav!==c.wavSha256||JSON.stringify(a.frames)!==JSON.stringify([c.startFrame,c.endFrame])||r.part!==c.part||r.time!==c.mediaStart||r.source!==a.source||r.media!==p.sha256||r.wav!==a.wav||JSON.stringify(r.span)!==JSON.stringify(a.frames))continue;
+   const raw=e.rows.find(z=>z.scope==='nov22'&&z.kind==='asr'&&z.clip===c.id&&z.lane==='2'&&z.source===r.source&&z.media===r.media&&z.wav===r.wav&&JSON.stringify(z.span)===JSON.stringify(r.span)&&z.textSha===a.rawTextSha256&&z.text===row.incumbent&&(!z.excluded||q.domain==='any'));
+   if(!raw||!Array.isArray(a.span)||a.span.length!==2||row.incumbent.slice(...a.span)!==a.original||a.alternative!==row.incumbent.slice(0,a.span[0])+a.replacement+row.incumbent.slice(a.span[1]))continue;
+   peerContext.push({hitId:r.id,rawId:raw.id,clip:c.id,part:c.part,time:c.mediaStart,rawText:raw.text,alternative:a.alternative,original:a.original,replacement:a.replacement,authority:'review_only_same_source',accepted:false,commercialAuthority:null});
+  }
+  return {hits,reviewed,peerContext,status:q.requires?'unresolved_proof':hits.length||reviewed.length?'source_candidates':'no_observed_match_not_absence',requires:q.requires||null,proofUnscoped};
  }
  // Retained source measurements, not the shadow association output. All prior
  // presentation histories remain unchanged; new review rows are picture-local.

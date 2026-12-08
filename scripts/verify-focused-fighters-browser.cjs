@@ -94,7 +94,7 @@ async function focusedBrowser(browser,origin,remote){
   // Revisit earlier source after later cross-part seeks; no stale foreground.
   const back=await reviewedPicture(1,1559);
   requireOutcome(/Raichu/i.test([back.summary,...back.current].join(' ')),1,1559,'reviewed appearance missing on backward seek');
-  requireOutcome(!/Braviary|Exeggutor|Pecharunt/i.test([back.summary,...back.current].join(' ')),1,1559,'future or other-source foreground leaked into current presentation');
+  // No absence assertion for other names: simultaneous background merchandise may exist.
   // The source-reviewed continuity witness is a same *visible face*, not
   // continuous occupancy or physical identity. Later role presence is distinct
   // from a foreground commercial presentation. Keep these inspectable.

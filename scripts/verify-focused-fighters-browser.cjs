@@ -197,6 +197,37 @@ async function focusedBrowser(browser,origin,remote){
   await daliSeek(1,3056);const stand=page.locator('#commercialTape [data-dali-kind=role_transition_review]').filter({hasText:'handling → stand display'});assert.equal(await stand.count(),1);assert.match(await stand.textContent(),/nearby picture only/);await picture(3056,()=>stand.click(),1);assert.match(await page.locator('#directReviewBody [data-dali-inspection]').textContent(),/handling → stand display/);assert.equal(await page.locator('#directReviewBody [data-dali-source="3042"]').count(),1);
   await daliSeek(1,736);assert.equal(await page.locator('#commercialTape [data-dali-kind=role_transition_review]').count(),0);assert.equal(await page.locator('#commercialTape [data-dali-kind=observed_foreground_face_episode_review]').count(),0);
   console.log('MG017_DALI_CUSTOMER_NAVIGATION_PASS '+JSON.stringify({remote,rapidEpisodes:9,continuity:true,roleBoundary:true,sourceSeek:true,backwardClears:true,committedEvents:0}));
+
+  // MERCATOR Command018: reviewed appearance reaches presentation but not
+  // merchandise/context lookup on 5ea6537d. Source reviewed names need no
+  // neural rank or accepted physical/print identity to be discoverable.
+  const reviewedSearchIssues=[];
+  for(const [part,ord,term] of [[1,1559,'Raichu'],[1,1580,'Braviary']]){
+   for(const kind of ['cards','context']){
+    await page.locator('#kind').selectOption(kind);
+    await page.locator('#query').fill(term);
+    await page.locator('#searchForm button').click();
+    const result=page.locator('#results button');
+    const witnesses=await result.evaluateAll((bs,{part,ord,kind,term})=>bs.map((b,i)=>({i,id:b.dataset.source,text:b.parentElement.innerText,group:b.closest('[data-context-witness]')?.dataset.contextWitness})).filter(w=>w.id?.split(':')[0]===String(part)&&w.id?.split(':')[1]===String(ord)&&w.text.toLowerCase().includes(term.toLowerCase())&&/reviewed|retrospective/i.test(w.text)&&!(kind==='context'&&w.group==='speech')),{part,ord,kind,term});
+    if(witnesses.length!==1){reviewedSearchIssues.push({part,ord,term,kind,actual:witnesses,problem:'reviewed original appearance missing/duplicated'});continue;}
+    await picture(ord,()=>result.nth(witnesses[0].i).click(),part);
+    assert.match(await page.locator('#presentationNames').innerText(),new RegExp(term,'i'));
+    assert.match(await page.locator('#directReviewBody [data-dali-inspection]').innerText(),/No continuous occupancy, physical identity, print or transaction established/);
+    if(kind==='context')assert.match(await page.locator('#searchStatus').textContent(),/Cross-modal relationship unresolved/);
+   }
+  }
+  // Co-occurrence is optional context, not identity: rapid reviewed scenes and
+  // clip026's Togekiss utterance must not manufacture a visual Togekiss match.
+  await page.locator('#kind').selectOption('context');await page.locator('#query').fill('Togekiss');await page.locator('#searchForm button').click();
+  assert.match(await page.locator('#searchStatus').textContent(),/Cross-modal relationship unresolved/);
+  const speech026=page.locator('#results [data-context-witness=speech] [data-source=clip026]');assert(await speech026.count()>0,'Keep real spoken alternative');
+  // Restrict the negative to the reviewed rapid face anchors, not all frames
+  // or other incidental objects (absence cannot be inferred).
+  const wrongReviewed=await page.locator('#results button').evaluateAll(bs=>bs.map(b=>({id:b.dataset.source,t:b.parentElement.innerText})).filter(w=>/^1:(1528|1532|1540|1548|1559|1568|1580|1628|1696)(:|$)/.test(w.id||'')&&/reviewed|retrospective/i.test(w.t)&&/Togekiss/i.test(w.t)));
+  assert.deepEqual(wrongReviewed,[],'No reviewed face identity inferred from speech');
+  console.log('COMMAND018_DALI_SEARCH_WORKFLOW '+JSON.stringify({remote,issues:reviewedSearchIssues}));
+  assert.deepEqual(reviewedSearchIssues,[],'Command018 reviewed visual evidence reaches actual merchandise/context source lookup');
+
   await page.locator('#kind').selectOption('context');await find('Groudon');assert.match(await page.locator('#searchStatus').textContent(),/Cross-modal relationship unresolved/);assert(await page.locator('#results [data-context-witness=speech]').count()>0);assert(await page.locator('#results [data-context-witness=visual]').count()>0);await page.locator('#results [data-context-witness=speech] [data-source=clip022]').click();await page.waitForFunction(()=>document.querySelector('#navigation').dataset.state==='block'&&document.querySelector('#speechReview [data-block]')?.dataset.block==='clip022');const groudonPicture=page.locator('#results [data-context-witness=visual] button[data-source^="1:528:"]').first();assert.equal(await groudonPicture.count(),1);await picture(528,()=>groudonPicture.click(),1);assert.match(await page.locator('#directReviewBody').textContent(),/Groudon/);await page.locator('#query').fill('zzzzzzzzzzzzzzzzzz');await page.locator('#searchForm button').click();assert.equal(await page.locator('#results button').count(),0);assert.match(await page.locator('#searchStatus').textContent(),/absence is unknown/);console.log('FOCUSED_FIGHTERS_MULTIMODAL_LOOKUP_BROWSER_PASS '+JSON.stringify({remote,sourceSeek:true,relationUnresolved:true,missingUnknown:true}));
   // Full-route pause regression: hold the four actual transforms across late callbacks.
   await page.locator('#kind').selectOption('cards');await find('Clefairy');await picture(Number(first.split(':')[1]),()=>click(first));await page.locator('#visualReview > summary').click();await page.locator('#play').click();const t=await page.locator('#video').evaluate(v=>v.currentTime);await page.waitForFunction(t=>document.querySelector('#video').currentTime>t+.3,t,{timeout:15000});await page.evaluate(()=>document.querySelector('#play').addEventListener('click',()=>{window.__pause=[...document.querySelectorAll('.ticker-tape')].map(x=>x.style.transform)},{once:true}));await page.locator('#play').click();const held=await page.evaluate(()=>window.__pause);assert.deepEqual(await page.locator('.ticker-tape').evaluateAll(xs=>xs.map(x=>x.style.transform)),held);await page.waitForTimeout(150);assert.deepEqual(await page.locator('.ticker-tape').evaluateAll(xs=>xs.map(x=>x.style.transform)),held);

@@ -248,5 +248,81 @@
       "causalAvailability": null,
       "automaticCorrection": false
     }
+  ],
+  "peerReviews": [
+    {
+      "kind": "localized_peer_review_only",
+      "clip": "clip007",
+      "source": "b7c3ab99be789c6e76752dd2a92813477000ce14b4aac7f489d29defa11192b4",
+      "part": "part_000000.ts",
+      "frames": [
+        1680000,
+        1920000
+      ],
+      "wav": "59a76fe7758d758052fc8a54c13e1116c36fb593843bb8dc3852357b331f82a4",
+      "rawPcm": "bc3abbb0403aa2de42d977c2a3730d2ab65836d4e350187efbd5e727a720d468",
+      "rawTextSha256": "ad0333df02533c89605927e83d25dbc8a9f8a41797022c7bd66c16df996c9c40",
+      "span": [
+        51,
+        54
+      ],
+      "original": "pax",
+      "replacement": "packs",
+      "anchor": "so you choose",
+      "impact": "quantity unit",
+      "authority": "https://github.com/HumanLAIer/hl-livestream-pilot/issues/217#issuecomment-7501199736",
+      "sourceRunId": 45353713564,
+      "witnesses": [
+        {
+          "lane": "coats-large-v2--control",
+          "receipt": "663c8a198eccf5e00b2c294902011135f00d5b7285928c1f043e5dcad5f8b670"
+        },
+        {
+          "lane": "production-base.en--control",
+          "receipt": "90df2b7925d28548e5044bf900197ecc5b0bbc68c4eee4c8223d31cbcd4029b5"
+        }
+      ],
+      "acceptedSelection": false,
+      "acousticTruth": null,
+      "causalAvailability": null,
+      "commercialAuthority": null
+    },
+    {
+      "kind": "localized_peer_review_only",
+      "clip": "clip039",
+      "source": "cdf7c1245b2e2ef2ceb3c668dfdad04a8468b2752eaeded1c482a1aea2dd5827",
+      "part": "part_000001.ts",
+      "frames": [
+        4320000,
+        4560000
+      ],
+      "wav": "b5cabfa221377f1f76f1347a8703564c5f6ff298c9299eff2d6fe3bc303dfd19",
+      "rawPcm": "0830f49fcda3464022a937b0b5584fa7786e5721dfbc6b230190cb8ac07f867d",
+      "rawTextSha256": "05964df87091e91ca773e2ec1cbbc038f79d5e6452a008e8bd96888cbae3e88a",
+      "span": [
+        0,
+        7
+      ],
+      "original": "shut up",
+      "replacement": "shout out",
+      "anchor": "to the top",
+      "impact": "speech intent",
+      "authority": "https://github.com/HumanLAIer/hl-livestream-pilot/issues/217#issuecomment-7501199736",
+      "sourceRunId": 45353713564,
+      "witnesses": [
+        {
+          "lane": "coats-large-v2--control",
+          "receipt": "663c8a198eccf5e00b2c294902011135f00d5b7285928c1f043e5dcad5f8b670"
+        },
+        {
+          "lane": "production-base.en--control",
+          "receipt": "90df2b7925d28548e5044bf900197ecc5b0bbc68c4eee4c8223d31cbcd4029b5"
+        }
+      ],
+      "acceptedSelection": false,
+      "acousticTruth": null,
+      "causalAvailability": null,
+      "commercialAuthority": null
+    }
   ]
 }

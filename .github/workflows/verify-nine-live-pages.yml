@@ -17,6 +17,24 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.5'
+      - name: Ensure reference FLAC decoder is installed
+        run: |
+          if ! command -v flac >/dev/null || ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends flac ffmpeg
+          fi
+          flac --version
+      - name: Verify actual build media tool availability
+        run: |
+          set -euo pipefail
+          command -v ffprobe ffmpeg flac
+          ffprobe -version | sed -n '1p'
+          ffmpeg -version | sed -n '1p'
       - name: Rebuild byte-exact public artifact for the production main SHA
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.sha }}

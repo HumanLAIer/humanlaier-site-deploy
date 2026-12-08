@@ -21,6 +21,9 @@ async function get(path,headers={}){
 async function verify(){
  const manifestResp=await get('/release.json');
  assert.equal(manifestResp.status,200,'Production release.json must be visible');
+ // A public self-reported manifest cannot authenticate itself. All current
+ // callers must supply the independently trusted packaged manifest digest.
+ require('./pages-release-content.cjs').verifyManifest(manifestResp.bytes,process.env.HL_EXPECTED_RELEASE_MANIFEST_SHA256);
  const m=JSON.parse(manifestResp.bytes.toString('utf8'));
  assert.equal(m.schema,'hl-pages-release-v1');
  assert.equal(m.commit,commit,'A different commit is live; not claiming this release');
@@ -44,15 +47,28 @@ async function verify(){
   'streaming-demo/nine-tickers/styles.css','streaming-demo/assets/nov17-participation.mp4']){
    const x=await get('/'+name);
    assert.equal(x.status,200,'Missing production file: '+name);
+   assert(m.assets[name],'Missing release asset entry: '+name);
    assert.equal(x.bytes.length,m.assets[name].bytes,'Wrong production asset size: '+name);
    assert.equal(sha(x.bytes),m.assets[name].sha256,'Stale production asset: '+name);
  }
- for(const name of ['streaming-demo/reveal/index.html','streaming-demo/reveal/reveal.css','streaming-demo/reveal/reveal-core.js','streaming-demo/reveal/reveal.js','streaming-demo/reveal/reveal-tickers.js','streaming-demo/reveal/projection.json','streaming-demo/reveal/ticker-data.json','streaming-demo/reveal-tickers/index.html','streaming-demo/reveal-tickers/styles.css','streaming-demo/reveal-tickers/tape-core.js','streaming-demo/reveal-tickers/app.js','streaming-demo/reveal-tickers/evidence.json','streaming-demo/reveal-tickers/roles.json','streaming-demo/reveal-tickers/continuity.json','streaming-demo/reveal-tickers/thumbs-af3d809d.webp','streaming-demo/focused-fighters/index.html','streaming-demo/focused-fighters/core.js','streaming-demo/focused-fighters/app.js','streaming-demo/focused-fighters/native-evidence.json','streaming-demo/focused-fighters/multipart-evidence.json','streaming-demo/focused-fighters/speech-evidence.json','streaming-demo/focused-fighters/babel-review.json','streaming-demo/focused-fighters/review-evidence.json','streaming-demo/focused-fighters/commercial-evidence.json','streaming-demo/focused-fighters/retained-picture-evidence.json','streaming-demo/focused-fighters/retained-overlay-mg012.json','streaming-demo/focused-fighters/dali-reviewed-source.json']){const x=await get('/'+name);assert.equal(x.status,200,'Reveal file missing '+name);assert.equal(x.bytes.length,m.assets[name].bytes);assert.equal(sha(x.bytes),m.assets[name].sha256);}
+ for(const name of ['streaming-demo/reveal/index.html','streaming-demo/reveal/reveal.css','streaming-demo/reveal/reveal-core.js','streaming-demo/reveal/reveal.js','streaming-demo/reveal/reveal-tickers.js','streaming-demo/reveal/projection.json','streaming-demo/reveal/ticker-data.json','streaming-demo/reveal-tickers/index.html','streaming-demo/reveal-tickers/styles.css','streaming-demo/reveal-tickers/tape-core.js','streaming-demo/reveal-tickers/app.js','streaming-demo/reveal-tickers/evidence.json','streaming-demo/reveal-tickers/roles.json','streaming-demo/reveal-tickers/continuity.json','streaming-demo/reveal-tickers/thumbs-af3d809d.webp','streaming-demo/focused-fighters/index.html','streaming-demo/focused-fighters/core.js','streaming-demo/focused-fighters/app.js','streaming-demo/focused-fighters/native-evidence.json','streaming-demo/focused-fighters/multipart-evidence.json','streaming-demo/focused-fighters/speech-evidence.json','streaming-demo/focused-fighters/babel-review.json','streaming-demo/focused-fighters/review-evidence.json','streaming-demo/focused-fighters/commercial-evidence.json','streaming-demo/focused-fighters/retained-picture-evidence.json','streaming-demo/focused-fighters/retained-overlay-mg012.json','streaming-demo/focused-fighters/dali-reviewed-source.json']){const x=await get('/'+name);assert.equal(x.status,200,'Reveal file missing '+name);assert(m.assets[name],'Missing release asset entry: '+name);assert.equal(x.bytes.length,m.assets[name].bytes,'Wrong production asset size: '+name);assert.equal(sha(x.bytes),m.assets[name].sha256,'Stale production asset: '+name);}
  const dsp=await get('/streaming-lab/dsp-analysis-nov22/audio-inputs.json');
  assert.equal(dsp.status,200);assert.equal(sha(dsp.bytes),m.assets['streaming-lab/dsp-analysis-nov22/audio-inputs.json'].sha256);
  const di=JSON.parse(dsp.bytes);assert.equal(di.schema,'hl-packed-dsp-inputs-v1');assert.equal(di.verifiedCells,210);
- for(const a of Object.values(di.assets)){const k='streaming-lab/dsp-analysis-nov22/'+a.file;assert.equal(m.assets[k].sha256,a.sha256);assert.equal(m.assets[k].bytes,a.bytes)}
- // Browser smoke verifies actual selected input bytes and decoded float32 hashes.
+ const inputs=Object.values(di.assets);
+ assert(inputs.length>0,'Missing generated DSP input inventory');
+ // Independent, small compressed inputs: check the actual objects, not just
+ // agreement between two manifests. Keep bounded HTTP concurrency.
+ for(let i=0;i<inputs.length;i+=8)await Promise.all(inputs.slice(i,i+8).map(async a=>{
+   assert.match(a.file,/^inputs\/[a-f0-9]{64}\.pcmz$/,'Unsafe generated DSP input path');
+   const k='streaming-lab/dsp-analysis-nov22/'+a.file;
+   assert.equal(m.assets[k].sha256,a.sha256);assert.equal(m.assets[k].bytes,a.bytes);
+   const x=await get('/'+k);
+   assert.equal(x.status,200,'Missing generated DSP payload: '+k);
+   assert.equal(x.bytes.length,a.bytes,'Wrong generated DSP payload size: '+k);
+   assert.equal(sha(x.bytes),a.sha256,'Stale generated DSP payload: '+k);
+ }));
+ // Browser smoke additionally verifies selected decoded float32 hashes.
  // Public release must contain a complete default demo, not merely an
  // HTTP 200 for some transcript file. The runtime and CI share source IDs.
  const showcase=m.primaryShowcase;
@@ -120,13 +136,14 @@ async function verify(){
  assert(js.bytes.toString('utf8').includes("video-manifest.json"),
    'Production video fallback bootstrap absent');
  console.log('PUBLIC_HTTPS_EXACT_COMMIT_PASS '+JSON.stringify({
-   root,commit,checks:Object.keys(m.assets).length,
+   root,commit,manifestSha256:sha(manifestResp.bytes),contentSha256:m.content?.sha256||null,checks:Object.keys(m.assets).length,
    rangeVideo:'206 bytes 0-31',videoBytes:m.assets['streaming-demo/nine-tickers/commercial-180.mp4'].bytes,
    originalVideoBytes:m.assets['streaming-demo/assets/nov17-participation.mp4'].bytes,
-   primarySpeechPassages:showcase.transcriptPassages
+   generatedDspInputs:inputs.length,primarySpeechPassages:showcase.transcriptPassages
  }));
 }
-(async()=>{
+module.exports={verify};
+if(require.main===module)(async()=>{
  let attempt=0,last;
  while(Date.now()<until){
    attempt++;

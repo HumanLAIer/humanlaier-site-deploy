@@ -37,7 +37,10 @@ const required=[
   'singlish-compare/comparison.json'];
 const isTest=relative=>/(^|\/)(?:verify-[^/]+\.cjs|__source-chat-qa[^/]*|\.private|node_modules)(?:\/|$)/.test(relative);
 const sha=file=>crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
-const releaseSha=(process.env.GITHUB_SHA||cp.execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim()).trim();
+const checkoutSha=cp.execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
+const releaseSha=(process.env.GITHUB_SHA||checkoutSha).trim();
+assert.equal(releaseSha,checkoutSha,'Release must bind actual checked out commit');
+const sourceCommittedAt=new Date(cp.execFileSync('git',['show','-s','--format=%cI',checkoutSha],{cwd:root,encoding:'utf8'}).trim()).toISOString();
 assert.match(releaseSha,/^[0-9a-f]{40}$/);
 // Even a standalone packaging attempt must reject a comments-only default.
 // This check deliberately validates the *source* rather than presence of
@@ -136,7 +139,7 @@ const originalAsr=JSON.parse(fs.readFileSync(
 assert.equal(originalAsr.mediaSha256,originalMedia.sha256,
   'Original source video hash must match original source ASR at package time');
 const manifest={schema:'hl-pages-release-v1',repository:'HumanLAIer/humanlaier-site-deploy',
-  commit:releaseSha,domain:'humanlaier.com',builtAt:new Date().toISOString(),
+  commit:releaseSha,domain:'humanlaier.com',sourceCommittedAt,
   sourceAudioVideoClockCalibrated:false,
   primaryShowcase:{
     captureId:originalAsr.captureId,media:originalAsr.media,
@@ -150,7 +153,7 @@ const manifest={schema:'hl-pages-release-v1',repository:'HumanLAIer/humanlaier-s
     })),
     humanReviewed:false,collectorClockCalibrated:false
   },
-  assets:checks};
+  assets:checks,content:require('./pages-release-content.cjs').inventory(dest)};
 fs.writeFileSync(path.join(dest,'release.json'),JSON.stringify(manifest,null,2)+'\n');
 assert(!fs.existsSync(path.join(dest,'.github')));
 assert(!fs.existsSync(path.join(dest,'scripts')));

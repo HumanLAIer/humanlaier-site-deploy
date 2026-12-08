@@ -21,6 +21,10 @@ async function get(path,headers={}){
 async function verify(){
  const manifestResp=await get('/release.json');
  assert.equal(manifestResp.status,200,'Production release.json must be visible');
+ // The gated release job supplies the actual packaged manifest digest.
+ // Older standalone read-only comparisons remain usable without this env key.
+ if(Object.hasOwn(process.env,'HL_EXPECTED_RELEASE_MANIFEST_SHA256'))
+  require('./pages-release-content.cjs').verifyManifest(manifestResp.bytes,process.env.HL_EXPECTED_RELEASE_MANIFEST_SHA256);
  const m=JSON.parse(manifestResp.bytes.toString('utf8'));
  assert.equal(m.schema,'hl-pages-release-v1');
  assert.equal(m.commit,commit,'A different commit is live; not claiming this release');
@@ -120,7 +124,7 @@ async function verify(){
  assert(js.bytes.toString('utf8').includes("video-manifest.json"),
    'Production video fallback bootstrap absent');
  console.log('PUBLIC_HTTPS_EXACT_COMMIT_PASS '+JSON.stringify({
-   root,commit,checks:Object.keys(m.assets).length,
+   root,commit,manifestSha256:sha(manifestResp.bytes),contentSha256:m.content?.sha256||null,checks:Object.keys(m.assets).length,
    rangeVideo:'206 bytes 0-31',videoBytes:m.assets['streaming-demo/nine-tickers/commercial-180.mp4'].bytes,
    originalVideoBytes:m.assets['streaming-demo/assets/nov17-participation.mp4'].bytes,
    primarySpeechPassages:showcase.transcriptPassages

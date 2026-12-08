@@ -73,6 +73,8 @@ jobs:
       - name: Verify complete staged content and record exact manifest
         id: content
         run: node scripts/pages-release-content.cjs inspect .pages-build
+      - name: Actual public verifier HTTP incident regressions (isolated)
+        run: node scripts/verify-live-pages-regression.cjs .pages-build
       - name: Inspect site inventory and custom domain
         run: |
           test -f .pages-build/release.json

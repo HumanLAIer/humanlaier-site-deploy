@@ -15,7 +15,7 @@ function layoutSource(root){
  assert.equal(beforeFooter(candidate),expected,'Default approved DOM must be byte-equivalent except exact source/clock/script substitutions');assert.equal((candidate.match(/<details class="notes/g)||[]).length,2);assert(!candidate.includes('style.css"'));assert(!candidate.includes('class="panel"'));assert(!candidate.includes('class="intro"'));
  console.log('FOCUSED_FIGHTERS_PINNED_LAYOUT_SOURCE_PASS');
 }
-function run(root){
+function run(root){require('./verify-generated-demo.cjs').run(root);
  layoutSource(root);
  const buffers=Object.entries(F.ASSETS).map(([p,d])=>{const b=fs.readFileSync(path.join(root,p.slice(1)));assert.equal(sha(b),d,p);return b;});
  const [m,d,p,t,c,r,x]=buffers.slice(0,7).map(b=>JSON.parse(b));

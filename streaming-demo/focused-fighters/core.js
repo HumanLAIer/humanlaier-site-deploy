@@ -32,8 +32,55 @@
   const framesByPart=new Map([[incumbent.index,p.frames.map(f=>({...f,part:incumbent.index}))]]);return {parts,clips,frames:p.frames,projection:p,view:v,observations,totalFrames:offset,incumbentPart:incumbent.index,framesByPart,visualEnd:visualOffset,references:new Map(),multipart:false};
  }
  function partAt(m,global){need(Number.isFinite(global),'Invalid recording time');const g=Math.max(0,Math.min(m.totalFrames-1,Math.floor(global)));return m.parts.find(p=>g>=p.offset&&g<p.offset+p.sourceFrames);}
- function frameAt(m,part,time){const p=m.parts[part];if(!p||!Number.isFinite(time))return null;const local=Math.floor((time-p.pcmOriginMediaSeconds)*RATE+1e-6);return p.offset+Math.max(0,Math.min(p.sourceFrames-1,local));}
- function blockAt(m,part,time){const p=m.parts[part];if(!p||!Number.isFinite(time)||time<p.pcmOriginMediaSeconds-1e-8||time>=p.pcmOriginMediaSeconds+p.sourceSeconds)return null;const g=frameAt(m,part,time);return m.clips.find(c=>c.globalStartFrame<=g&&g<c.globalEndFrame)||null;}
+ function generatedModel(d){
+  const exact=(v,keys)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).sort().join(',')===keys.split(' ').sort().join(',');
+  const hex=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x),integer=(x,min=0)=>Number.isSafeInteger(x)&&x>=min;
+  need(exact(d,'schema session creator source_manifest_sha256 processor_revision inventory_receipt_sha256 publication_grant_sha256 speech commercial parts')&&d.schema==='hl-demo-generated-v1'&&
+       /^[A-Za-z0-9_.-]{2,40}$/.test(d.creator)&&/^\d{8}T\d{6}_\d{6}Z_[A-Za-z0-9_.-]{2,40}$/.test(d.session)&&d.session.endsWith('_'+d.creator)&&
+       [d.source_manifest_sha256,d.processor_revision,d.inventory_receipt_sha256,d.publication_grant_sha256].every(hex)&&d.speech==='unknown'&&d.commercial==='unknown'&&
+       Array.isArray(d.parts)&&d.parts.length>0&&d.parts.length<=4096,'Generated manifest schema');
+  let offset=0,prior='',mapped=0,proposals=0,unknown=0,unmapped=0;
+  const framesByPart=new Map(),events=[],media=new Map();
+  const parts=d.parts.map((a,i)=>{
+   need(exact(a,'name source_sha256 media_sha256 media_bytes width height duration_us playback_receipt_sha256 recognition_receipt_sha256 visual')&&
+        /^part_\d{6}\.ts$/.test(a.name)&&a.name>prior&&[a.source_sha256,a.media_sha256,a.playback_receipt_sha256].every(hex)&&
+        integer(a.media_bytes,1)&&integer(a.width,1)&&a.width<=8192&&integer(a.height,1)&&a.height<=8192&&integer(a.duration_us,1)&&
+        (a.visual===null?a.recognition_receipt_sha256===null:hex(a.recognition_receipt_sha256)),'Generated part identity');
+   prior=a.name;
+   need(!media.has(a.media_sha256)||media.get(a.media_sha256)===a.media_bytes,'Generated asset length');media.set(a.media_sha256,a.media_bytes);
+   const p={index:i,name:a.name,url:'/streaming-demo/focused-fighters/generated/'+a.media_sha256+'.mp4',width:a.width,height:a.height,
+      visualOffset:offset/1e6,mediaSeconds:a.duration_us/1e6,sourceSha256:a.source_sha256,mediaSha256:a.media_sha256,bytes:a.media_bytes};
+   const rows=[];if(a.visual===null)unknown++;else{
+    const z=a.visual;need(exact(z,'selected_count mapped_count frames')&&integer(z.selected_count)&&z.selected_count<=6500&&integer(z.mapped_count)&&z.mapped_count<=z.selected_count&&Array.isArray(z.frames)&&z.frames.length===z.mapped_count,'Generated visual extent');unmapped+=z.selected_count-z.mapped_count;
+    let end=0,ordinal=-1;
+    for(const f of z.frames){
+     need(exact(f,'ordinal pts time_base rgb_sha256 time_us duration_us boxes')&&integer(f.ordinal)&&f.ordinal>ordinal&&Number.isSafeInteger(f.pts)&&
+          /^[1-9][0-9]{0,8}\/[1-9][0-9]{0,8}$/.test(f.time_base)&&hex(f.rgb_sha256)&&integer(f.time_us,end)&&integer(f.duration_us,1)&&
+          f.time_us+f.duration_us<=a.duration_us&&Array.isArray(f.boxes),'Generated exact frame mapping');
+     end=f.time_us+f.duration_us;ordinal=f.ordinal;
+     const row={part:i,ordinal:f.ordinal,time:f.time_us/1e6,duration:f.duration_us/1e6,boxes:[]};
+     for(const [j,b] of f.boxes.entries()){
+      need(exact(b,'quad status candidates')&&Array.isArray(b.quad)&&b.quad.length===4&&b.quad.every(q=>Array.isArray(q)&&q.length===2&&q.every(x=>typeof x==='number'&&Number.isFinite(x)&&Math.abs(x)<=32768))&&
+           ['measured','rejected'].includes(b.status)&&Array.isArray(b.candidates)&&b.candidates.length<=16&&b.candidates.every(hex)&&new Set(b.candidates).size===b.candidates.length&&(b.status==='measured'||!b.candidates.length),'Generated candidate evidence');
+      row.boxes.push({quad:b.quad.flat(),status:b.status,candidates:b.candidates,single:true,cutoff:false});
+      events.push({generated:true,part:i,ordinal:f.ordinal,index:j,time:p.visualOffset+row.time,other:true,candidates:b.candidates,disposition:b.status});
+     }
+     proposals+=row.boxes.length;mapped++;rows.push(row);
+    }
+   }
+   framesByPart.set(i,rows);offset+=a.duration_us;need(Number.isSafeInteger(offset),'Generated total extent');return p;
+  });
+  return {generated:true,session:d.session,creator:d.creator,parts,framesByPart,events,visualEnd:offset/1e6,clips:[],coverage:{mapped,proposals,unknown,unmapped}};
+ }
+ function locateMedia(m,t){need(m.generated&&Number.isFinite(t),'Generated playback position');t=Math.max(0,Math.min(m.visualEnd-0.000001,t));const p=m.parts.find(a=>t<a.visualOffset+a.mediaSeconds);need(p,'Generated playback part');return {part:p.index,time:t-p.visualOffset};}
+ function generatedSearch(m,kind,q){
+  if(kind==='picture'){const a=/^([1-9][0-9]{0,3}):(\d{1,10})$/.exec(q.trim());need(a,'Enter part:ordinal');const part=Number(a[1])-1,ordinal=Number(a[2]),f=(m.framesByPart.get(part)||[]).find(x=>x.ordinal===ordinal);return f?[{type:'visual',id:key(part,ordinal),part,ordinal,time:f.time,text:'Exact mapped source picture; observations only'}]:[];}
+  if(kind!=='cards')return [];
+  const term=q.trim().toLowerCase();if(!/^[a-f0-9]{8,64}$/.test(term))return [];
+  return m.events.filter(e=>e.candidates.some(h=>h.startsWith(term))).map(e=>({type:'visual',id:key(e.part,e.ordinal,e.index),part:e.part,ordinal:e.ordinal,time:e.time-m.parts[e.part].visualOffset,text:'Catalogue candidate digest; identity unresolved'}));
+ }
+ function frameAt(m,part,time){if(m.generated)return null;const p=m.parts[part];if(!p||!Number.isFinite(time))return null;const local=Math.floor((time-p.pcmOriginMediaSeconds)*RATE+1e-6);return p.offset+Math.max(0,Math.min(p.sourceFrames-1,local));}
+ function blockAt(m,part,time){if(m.generated)return null;const p=m.parts[part];if(!p||!Number.isFinite(time)||time<p.pcmOriginMediaSeconds-1e-8||time>=p.pcmOriginMediaSeconds+p.sourceSeconds)return null;const g=frameAt(m,part,time);return m.clips.find(c=>c.globalStartFrame<=g&&g<c.globalEndFrame)||null;}
  function locate(m,global){const p=partAt(m,global),g=Math.max(0,Math.min(m.totalFrames-1,Math.floor(global)));return {part:p.index,time:(g-p.offset)/RATE+p.pcmOriginMediaSeconds};}
  const key=(part,ord,index)=>part+':'+ord+(index===undefined?'':':'+index);
  function picture(m,part,time){return C.exactFrame(m.framesByPart.get(part)||[],time);}
@@ -113,8 +160,8 @@ function projectReviewed(mp,base,overlay,review,authority){
    return [{entry:e,label,scope,inside,at}];
   });
  }
- function visualView(m,all,reviewed=[]){const view=all?m.view.raw:m.view.focus,wrap=e=>({...e,part:m.incumbentPart,time:visualTime(m,m.incumbentPart,e.time),local:e});const sort=xs=>xs.sort((a,b)=>a.time-b.time);return {commercial:sort([...view.commercial.map(wrap),...[...m.references.values()].map(e=>({...e,reference:true,time:visualTime(m,e.part,e.time)})),...reviewed.filter(e=>!e.other)]),fleeting:sort([...view.fleeting.map(wrap),...reviewed.filter(e=>e.other)])};}
- function visualSnapshot(m,e,t){if(!Number.isFinite(t)||t<e.time-1e-9)return null;if(e.reference)return e;const w=R.snapshot(e.local,t-m.parts[e.part].visualOffset);return w?{...w,part:e.part}:null;}
+ function visualView(m,all,reviewed=[]){if(m.generated)return {commercial:[],fleeting:m.events};const view=all?m.view.raw:m.view.focus,wrap=e=>({...e,part:m.incumbentPart,time:visualTime(m,m.incumbentPart,e.time),local:e});const sort=xs=>xs.sort((a,b)=>a.time-b.time);return {commercial:sort([...view.commercial.map(wrap),...[...m.references.values()].map(e=>({...e,reference:true,time:visualTime(m,e.part,e.time)})),...reviewed.filter(e=>!e.other)]),fleeting:sort([...view.fleeting.map(wrap),...reviewed.filter(e=>e.other)])};}
+ function visualSnapshot(m,e,t){if(!Number.isFinite(t)||t<e.time-1e-9)return null;if(m.generated||e.reference)return e;const w=R.snapshot(e.local,t-m.parts[e.part].visualOffset);return w?{...w,part:e.part}:null;}
  // The validated Babel row is the same source-scoped selected view used by the ticker.
  function selectedReview(m,c,babel){const r=babel?.rows.get(c.id);return r?.acceptedSelection===true&&r.transfer&&r.clip===c.id&&r.source===m.parts[c.part].sourcePartSha256&&r.frames[0]===c.startFrame&&r.frames[1]===c.endFrame?r:null;}
  // The same validated source review used in presentation is discoverable.
@@ -132,7 +179,7 @@ function projectReviewed(mp,base,overlay,review,authority){
    }
   }return [...hits.values()].map(({lines,...v})=>({...v,text:lines.join(' / ')})).sort((a,b)=>a.part-b.part||a.ordinal-b.ordinal);
  }
- function search(m,kind,q,e=null,speech=null,review=null,babel=null,dali=[]){if(kind==='picture'){const match=/^([123]):(\d{1,6})$/.exec(q.trim());need(match,'Enter part:ordinal, e.g. 2:0');const part=Number(match[1])-1,ordinal=Number(match[2]);const f=(m.framesByPart.get(part)||[]).find(f=>f.ordinal===ordinal);return f?[{type:'visual',id:key(part,ordinal),part,ordinal,time:f.time,text:'Calibrated original picture · '+(f.boxes?'retained proposals':m.references.has(key(part,ordinal))?'reference-assisted candidate':'recognition unknown')}]:[];}
+ function search(m,kind,q,e=null,speech=null,review=null,babel=null,dali=[]){if(m.generated)return generatedSearch(m,kind,q);if(kind==='picture'){const match=/^([123]):(\d{1,6})$/.exec(q.trim());need(match,'Enter part:ordinal, e.g. 2:0');const part=Number(match[1])-1,ordinal=Number(match[2]);const f=(m.framesByPart.get(part)||[]).find(f=>f.ordinal===ordinal);return f?[{type:'visual',id:key(part,ordinal),part,ordinal,time:f.time,text:'Calibrated original picture · '+(f.boxes?'retained proposals':m.references.has(key(part,ordinal))?'reference-assisted candidate':'recognition unknown')}]:[];}
   const terms=words(q);need(terms.length>0&&terms.length<=12&&q.length<=160,'Enter a short literal search');const matches=t=>{const a=new Set(words(t));return terms.every(w=>a.has(w));};
   if(kind==='cards')return [...[...m.observations.values()].flatMap(w=>{const lead=e?.visual.get(key(w.part,w.ordinal,w.index)),original=w.labels.some(x=>matches(x[2]+' '+(x[3]||'')+' '+(x[4]||''))),extra=lead&&matches(lead.candidateName+' '+lead.catalogueExpected.number+' '+lead.observedAttackQuery.join(' '));return original||extra?[{type:'visual',id:key(w.part,w.ordinal,w.index),part:w.part,ordinal:w.ordinal,thumb:w.thumb,text:w.labels.map(R.label).join(' / ')+(lead?' · Optical alternative: '+lead.candidateName+' (print unresolved)':''),time:w.time}]:[];}),...[...m.references.values()].filter(w=>w.name&&matches(w.name)).map(w=>({type:'visual',id:key(w.part,w.ordinal),part:w.part,ordinal:w.ordinal,text:'Reference-assisted candidate: '+w.name+' · print unresolved',time:w.time})),...reviewedVisualSearch(m,dali,matches)];
   if(kind==='speech')return m.clips.flatMap(c=>{const cells=c.cells.filter(x=>x.available&&matches(x.text)),native=(e?.speech.get(c.id)||[]).filter(x=>x.status==='candidate_only'&&!x.protectedNegation&&!x.wrongContext&&matches(x.text)),reviewed=speech?.get(c.id),selected=reviewed?.selected&&reviewed.alternatives.find(a=>a[0]===reviewed.selected),text=[...cells.map(x=>'Lane '+x.id+': '+x.text),...native.map(x=>'Native '+x.condition+' candidate: '+x.text)];if(selected&&matches(selected[1])&&!native.some(x=>x.text===selected[1]))text.push('Selectively informed candidate: '+selected[1]);if(reviewed?.available&&matches(reviewed.baseline)&&!cells.some(x=>x.text===reviewed.baseline))text.push('Raw Singlish: '+reviewed.baseline);const shown=new Set([...cells.map(x=>x.text),...native.map(x=>x.text)]);if(selected&&matches(selected[1]))shown.add(selected[1]);if(reviewed?.available&&matches(reviewed.baseline))shown.add(reviewed.baseline);
@@ -355,5 +402,5 @@ function projectReviewed(mp,base,overlay,review,authority){
   need(rows.size===m.clips.length,'Babel all-source closure');return {rows,peerReviewCount:peerReviews.size,approved:approved.size,humanReviewedTransfers:transfers.size,ownerReviewedCorrections:[...transfers.values()].filter(a=>a.kind==='localized_owner_reviewed_lexical_correction').length,automaticCorrections:0,coverage:retained?.coverage||null};
  }
  function babelNote(row){if(!row)return null;if(row.transfer)return row.transfer.kind==='localized_owner_reviewed_lexical_correction'?'Owner-reviewed lexical correction · source-local context; retrospective':'Human-reviewed historical correction · exact audio peer; retrospective';if(row.review)return 'Review alternative: '+row.review.substitution.from+' → '+row.review.substitution.to+' ('+row.review.substitution.count+' mentions; unconfirmed)';if(row.peerReview)return 'Unconfirmed: '+row.peerReview.original+' → '+row.peerReview.replacement;if(row.referenceLeads.length)return 'Context lead: '+row.referenceLeads.map(r=>r.name).filter((v,i,a)=>a.indexOf(v)===i).slice(0,2).join(' / ')+'? (not spoken-word evidence)';return null;}
- return {DALI_PATH,DALI_PIN,DALI_AUTHORITIES,projectReviewed,daliReview,daliAt,BABEL_PATH,BABEL_PIN,BABEL_PEER_PATH,BABEL_PEER_PIN,babelReview,babelNote,contextSearch,retainedOverlay,RETAINED_OVERLAY_PATH,RETAINED_OVERLAY_PIN,RETAINED_PICTURE_PATH,RETAINED_PICTURE_PIN,retainedPictureEvidence,retainedPictureAt,retainedPictureSearch,COMMERCIAL_PATH,COMMERCIAL_PIN,NOV17_COMPARISON,NOV17_COMPARISON_PIN,NOV17_MANIFEST,NOV17_MANIFEST_PIN,commercialEvidence,commercialQuery,commercialFilter,parseCommercial,REVIEW_PATH,REVIEW_PIN,optionalReview,typedQuery,ASSETS,LANE_IDS,RATE,model,partAt,frameAt,blockAt,locate,picture,target,inspect,search,NATIVE_PATH,NATIVE_PIN,nativeEvidence,informed,key,stepPicture,visualTime,visualView,visualSnapshot,MULTIPART_PATH,MULTIPART_PIN,SPEECH_PATH,SPEECH_PIN,multipart,fullSpeech,selective};
+ return {generatedModel,locateMedia,DALI_PATH,DALI_PIN,DALI_AUTHORITIES,projectReviewed,daliReview,daliAt,BABEL_PATH,BABEL_PIN,BABEL_PEER_PATH,BABEL_PEER_PIN,babelReview,babelNote,contextSearch,retainedOverlay,RETAINED_OVERLAY_PATH,RETAINED_OVERLAY_PIN,RETAINED_PICTURE_PATH,RETAINED_PICTURE_PIN,retainedPictureEvidence,retainedPictureAt,retainedPictureSearch,COMMERCIAL_PATH,COMMERCIAL_PIN,NOV17_COMPARISON,NOV17_COMPARISON_PIN,NOV17_MANIFEST,NOV17_MANIFEST_PIN,commercialEvidence,commercialQuery,commercialFilter,parseCommercial,REVIEW_PATH,REVIEW_PIN,optionalReview,typedQuery,ASSETS,LANE_IDS,RATE,model,partAt,frameAt,blockAt,locate,picture,target,inspect,search,NATIVE_PATH,NATIVE_PIN,nativeEvidence,informed,key,stepPicture,visualTime,visualView,visualSnapshot,MULTIPART_PATH,MULTIPART_PIN,SPEECH_PATH,SPEECH_PIN,multipart,fullSpeech,selective};
 });

@@ -105,6 +105,40 @@ async function reviewedSourceWorkflow(page,comparison,manifest,missing=false){
  await page.locator('#kind').selectOption('cards');
 }
 
+// Exercise the generated boot on the existing local release browser. Reuse
+// already authorized media and verified historical frame anchors ONLY as
+// browser test material; synthetic nominations are not production evidence.
+async function generatedBrowser(browser,origin,route,manifest){
+ const F=require('../streaming-demo/focused-fighters/core.js'),hash=b=>crypto.createHash('sha256').update(b).digest('hex');
+ const seed=await browser.newPage();let html,multipart;
+ try{html=(await readBytes(seed,origin,route)).toString();multipart=JSON.parse((await readBytes(seed,origin,F.MULTIPART_PATH)).toString());}finally{await seed.close();}
+ for(const n of [1,2]){
+  const page=await browser.newPage(),errors=[],requests=[];page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>requests.push(new URL(r.url()).pathname));
+  try{
+   const originals=manifest.parts.slice(0,n),parts=originals.map((a,i)=>{
+    const row=multipart.parts[i].rows.find(r=>r[8]!==null&&r[8]>9000);
+    assert(row,'Need existing verified test picture anchor');
+    const f={ordinal:row[0],pts:row[1],time_base:'1/90000',rgb_sha256:row[6],time_us:Math.round(row[8]/90000*1e6),duration_us:Math.floor(row[9]/90000*1e6),boxes:[{quad:[[10,10],[40,10],[40,60],[10,60]],status:'measured',candidates:['d'.repeat(64)]}]};
+    return {name:a.part,source_sha256:a.sourcePartSha256,media_sha256:a.sha256,media_bytes:a.bytes,width:a.videoWidth,height:a.videoHeight,duration_us:Math.round(a.mediaSeconds*1e6),playback_receipt_sha256:'b'.repeat(64),recognition_receipt_sha256:n===1?null:'c'.repeat(64),visual:n===1?null:{selected_count:1,mapped_count:1,frames:[f]}};
+   });
+   const d={schema:'hl-demo-generated-v1',session:'20261123T12000'+n+'_000000Z_fixture',creator:'fixture',source_manifest_sha256:'e'.repeat(64),processor_revision:'f'.repeat(64),inventory_receipt_sha256:'a'.repeat(64),publication_grant_sha256:'b'.repeat(64),speech:'unknown',commercial:'unknown',parts},raw=JSON.stringify(d);
+   await page.route(origin+route,r=>r.fulfill({contentType:'text/html',body:html.replace('</head>','<meta name="hl-generated-demo" content="'+hash(raw)+'"></head>')}));
+   await page.route('**/focused-fighters/generated/manifest.json*',r=>r.fulfill({contentType:'application/json',body:raw}));
+   await page.route('**/focused-fighters/generated/*.mp4*',r=>{const h=new URL(r.request().url()).pathname.split('/').at(-1).slice(0,-4),a=originals.find(x=>x.sha256===h);assert(a);return r.continue({url:origin+'/streaming-lab/nine-tickers-nov22/'+a.filename});});
+   await page.goto(origin+route,{waitUntil:'domcontentloaded'});
+   await page.waitForFunction(()=>document.documentElement.dataset.generatedDemo==='verified'&&document.querySelector('#navigation').dataset.state==='block',{},{timeout:30000});
+   assert.equal(await page.locator('[data-lane]').count(),4);assert.match(await page.locator('.source-name').textContent(),/@fixture/);
+   assert.match(await page.locator('#baselineTape').textContent(),/unavailable/);assert.equal(await page.locator('#speechMode').isDisabled(),true);
+   await page.locator('#visualReview > summary').click();
+   await page.locator('#kind').selectOption('picture');await page.locator('#query').fill(n===1?'1:17':'2:'+parts[1].visual.frames[0].ordinal);await page.locator('#searchForm button').click();
+   if(n===1){assert.equal(await page.locator('#results button').count(),0);assert.match(await page.locator('#searchStatus').textContent(),/Absence is unknown/);}
+   else{assert.equal(await page.locator('#results button').count(),1);await page.locator('#results button').click();await page.waitForFunction(()=>document.querySelector('#navigation').dataset.state==='picture'&&document.querySelector('#navigation').dataset.part==='1',{},{timeout:20000});assert.equal(await page.locator('#navigation').getAttribute('data-ordinal'),String(parts[1].visual.frames[0].ordinal));}
+   assert(!requests.some(p=>p===F.MULTIPART_PATH||Object.hasOwn(F.ASSETS,p)),'Generated boot read incumbent evidence');
+   assert.deepEqual(errors,[]);
+  }finally{await page.close();}
+ }
+ console.log('MG030D_GENERATED_REAL_BROWSER_FIXTURE_PASS sources=2 parts=1,2 source_seek=true unknown=true');
+}
 async function focusedBrowser(browser,origin,remote){
  const route='/streaming-demo/focused-fighters/',page=await browser.newPage({viewport:{width:1440,height:900}}),errors=[],navigation=[];page.on('pageerror',e=>errors.push(e.message));
  const reads=async p=>JSON.parse((await readBytes(page,origin,p)).toString());
@@ -113,6 +147,7 @@ async function focusedBrowser(browser,origin,remote){
   await page.goto(origin+route,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>document.querySelectorAll('#blockNav button').length===43&&document.querySelector('#navigation').dataset.state==='block',{},{timeout:30000});
   assert((await page.locator('#video').evaluate(v=>v.currentSrc)).endsWith('part-1.mp4'));
   await layout(browser,origin,page);
+  if(!remote)await generatedBrowser(browser,origin,route,manifest);
   assert.equal(await page.locator('#baselineTape .ticker-chunk').count(),43);assert.equal(await page.locator('#researchTape .ticker-chunk').count(),43);assert(await page.locator('#video').evaluate(v=>v.videoWidth===640&&v.videoHeight===1280));assert.match(await page.locator('#endClock').textContent(),/10:27/);
   assert.equal(await page.locator('#speechMode').inputValue(),'babel');
   const tape=await page.locator('#researchTape [data-babel-transcript]').allTextContents(),speechData=await reads('/streaming-demo/focused-fighters/speech-evidence.json');assert.equal(tape.length,43);const expected=speechData.rows.map(q=>q.selected?q.alternatives.find(a=>a[0]===q.selected)[1]:q.available?q.baseline:'[No available raw speech text]');expected[0]='our challenge k like congrats ivan happy for you different Gengar thank you thank you ivan happy this one';expected[19]='Carbink and a patron one eye ah one the best';expected[25]='thomas Wurmple and a x q toy';expected[28]='Groudon';assert.deepEqual(tape,expected);

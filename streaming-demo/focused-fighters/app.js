@@ -82,7 +82,7 @@
   const entries=F.daliAt(dali,current.part,current.ordinal);
   if(!entries.length)return;
   const names=entries.map(w=>w.label+' ('+w.scope+')').join(' / ');
-  const line=$('presentationLine');line.dataset.state='retrospective-review';$('presentationState').textContent='SOURCE REVIEW';$('presentationNames').textContent=names;$('presentationNames').title=names+' · original raw hypotheses remain below.';
+  const line=$('presentationLine');line.dataset.state='retrospective-review';$('presentationState').textContent='REVIEWED';$('presentationNames').textContent=names;$('presentationNames').title='Retrospective source review · '+names+' · original raw hypotheses remain below.';
   const box=element('div','review-info');box.dataset.daliInspection=current.part+':'+current.ordinal;
   box.append(element('strong','','Retrospective presentation / role review — not automatic identity'));
   for(const w0 of entries){const e=w0.entry,row=element('div','review-info'),w=e.review;row.dataset.daliReview=e.id;row.append(element('strong','',w0.label),element('p','',w0.scope+'. '+(w.reviewPlaybackMs?'Reviewed window '+w.reviewPlaybackMs.map(t=>(t/1000).toFixed(3)).join('–')+' s. ':'Censored source boundary. ')+'No continuous occupancy, physical identity, print or transaction established.'));

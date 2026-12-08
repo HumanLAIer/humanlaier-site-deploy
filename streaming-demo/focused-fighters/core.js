@@ -85,7 +85,7 @@ function projectReviewed(mp,base,overlay,review,authority){
   const add=(e,id,q,kind,related=null)=>{const p=m.parts[e.part],f=target(m,e.part,q.ordinal);need(p.sourcePartSha256===e.source&&p.sha256===e.media&&q.part===e.part&&q.playbackTicks/90000===f.expected,'DALI consumer locator');all.push({id,reviewed:true,reference:true,part:e.part,ordinal:f.ordinal,time:visualTime(m,e.part,f.expected),name:name(e),review:e,locatorKind:kind,related,other:e.kind==='role_presence_review'&&e.after==='background'||e.kind==='source_boundary_censored'});};
   for(const [i,e] of [...x.episodes,...x.events].entries()){
    if(e.group==='rapid'&&e.kind==='appearance_replacement_review')continue;
-   const a=e.selectedWithinReviewWindow,b=e.explicitSourceAnchors,n=e.seekNeighborsOnly,q=b.at(-1)||a.at(-1)||n.find(q=>Math.round(q.playbackTicks/90)>e.reviewPlaybackMs[1])||n.at(-1);need(q,'DALI usable locator');
+   const a=e.selectedWithinReviewWindow,b=e.explicitSourceAnchors,n=e.seekNeighborsOnly,q=b.at(-1)||(e.kind==='observed_foreground_face_episode_review'?a[0]:a.at(-1))||n.find(q=>Math.round(q.playbackTicks/90)>e.reviewPlaybackMs[1])||n.at(-1);need(q,'DALI usable locator');
    const prior=e.kind==='observed_foreground_face_episode_review'?x.events.find(w=>w.group===e.group&&w.after===e.face)||null:null;
    add(e,'dali-'+i,q,b.length?'explicit reviewed anchor':a.length?'selected picture within review window':'nearby picture only — not an endpoint',prior);
   }
@@ -93,6 +93,26 @@ function projectReviewed(mp,base,overlay,review,authority){
   need(all.length===18,'DALI review presentation inventory');return {projection:x,entries:all};
  }
 
+
+ // A reviewed window is source-local retrospective context. Only exact selected
+ // locators are exposed; no interpolation, continuous occupancy or inferred identity.
+ function daliAt(entries,part,ordinal){
+  return entries.flatMap(e=>{
+   if(e.part!==part)return [];
+   const w=e.review,selected=w.selectedWithinReviewWindow||[],explicit=w.explicitSourceAnchors||[],inside=selected.some(q=>q.ordinal===ordinal),at=e.ordinal===ordinal;
+   if(!inside&&!at)return [];
+   let label=e.name,scope='reviewed source window · not frame identity';
+   if(w.kind==='source_boundary_censored')scope='boundary navigation only';
+   else if(w.kind==='appearance_replacement_review'&&explicit.length>=2){
+    if(ordinal===explicit[0].ordinal){label=w.before+' · earlier reviewed appearance';scope='earlier anchor; no later appearance claim';}
+    else if(ordinal===explicit.at(-1).ordinal){label=w.after+' · later reviewed appearance';scope='later anchor; transition time unresolved';}
+    else {label='Appearance change bracket';scope='inside reviewed bracket; current face unresolved';}
+   }else if(w.kind==='visible_face_continuity_review'&&ordinal!==e.ordinal){label=w.before+' · reviewed window';scope='current face or proposal association unresolved';}
+   else if(w.kind==='role_transition_review'&&!inside){scope='nearby picture only — not transition endpoint';}
+   else if(w.kind==='role_transition_review'&&explicit.length&&ordinal===explicit[0].ordinal){label=w.face+' · role-change bracket';scope='earlier locator; no absence or later-role assertion';}
+   return [{entry:e,label,scope,inside,at}];
+  });
+ }
  function visualView(m,all,reviewed=[]){const view=all?m.view.raw:m.view.focus,wrap=e=>({...e,part:m.incumbentPart,time:visualTime(m,m.incumbentPart,e.time),local:e});const sort=xs=>xs.sort((a,b)=>a.time-b.time);return {commercial:sort([...view.commercial.map(wrap),...[...m.references.values()].map(e=>({...e,reference:true,time:visualTime(m,e.part,e.time)})),...reviewed.filter(e=>!e.other)]),fleeting:sort([...view.fleeting.map(wrap),...reviewed.filter(e=>e.other)])};}
  function visualSnapshot(m,e,t){if(!Number.isFinite(t)||t<e.time-1e-9)return null;if(e.reference)return e;const w=R.snapshot(e.local,t-m.parts[e.part].visualOffset);return w?{...w,part:e.part}:null;}
  // The validated Babel row is the same source-scoped selected view used by the ticker.
@@ -285,5 +305,5 @@ function projectReviewed(mp,base,overlay,review,authority){
   need(rows.size===m.clips.length,'Babel all-source closure');return {rows,approved:approved.size,humanReviewedTransfers:transfers.size,ownerReviewedCorrections:[...transfers.values()].filter(a=>a.kind==='localized_owner_reviewed_lexical_correction').length,automaticCorrections:0,coverage:retained?.coverage||null};
  }
  function babelNote(row){if(!row)return null;if(row.transfer)return row.transfer.kind==='localized_owner_reviewed_lexical_correction'?'Owner-reviewed lexical correction · source-local context; retrospective':'Human-reviewed historical correction · exact audio peer; retrospective';if(row.review)return 'Review alternative: '+row.review.substitution.from+' → '+row.review.substitution.to+' ('+row.review.substitution.count+' mentions; unconfirmed)';if(row.referenceLeads.length)return 'Context lead: '+row.referenceLeads.map(r=>r.name).filter((v,i,a)=>a.indexOf(v)===i).slice(0,2).join(' / ')+'? (not spoken-word evidence)';return null;}
- return {DALI_PATH,DALI_PIN,DALI_AUTHORITIES,projectReviewed,daliReview,BABEL_PATH,BABEL_PIN,BABEL_PEER_PATH,BABEL_PEER_PIN,babelReview,babelNote,contextSearch,retainedOverlay,RETAINED_OVERLAY_PATH,RETAINED_OVERLAY_PIN,RETAINED_PICTURE_PATH,RETAINED_PICTURE_PIN,retainedPictureEvidence,retainedPictureAt,retainedPictureSearch,COMMERCIAL_PATH,COMMERCIAL_PIN,NOV17_COMPARISON,NOV17_COMPARISON_PIN,NOV17_MANIFEST,NOV17_MANIFEST_PIN,commercialEvidence,commercialQuery,commercialFilter,parseCommercial,REVIEW_PATH,REVIEW_PIN,optionalReview,typedQuery,ASSETS,LANE_IDS,RATE,model,partAt,frameAt,blockAt,locate,picture,target,inspect,search,NATIVE_PATH,NATIVE_PIN,nativeEvidence,informed,key,stepPicture,visualTime,visualView,visualSnapshot,MULTIPART_PATH,MULTIPART_PIN,SPEECH_PATH,SPEECH_PIN,multipart,fullSpeech,selective};
+ return {DALI_PATH,DALI_PIN,DALI_AUTHORITIES,projectReviewed,daliReview,daliAt,BABEL_PATH,BABEL_PIN,BABEL_PEER_PATH,BABEL_PEER_PIN,babelReview,babelNote,contextSearch,retainedOverlay,RETAINED_OVERLAY_PATH,RETAINED_OVERLAY_PIN,RETAINED_PICTURE_PATH,RETAINED_PICTURE_PIN,retainedPictureEvidence,retainedPictureAt,retainedPictureSearch,COMMERCIAL_PATH,COMMERCIAL_PIN,NOV17_COMPARISON,NOV17_COMPARISON_PIN,NOV17_MANIFEST,NOV17_MANIFEST_PIN,commercialEvidence,commercialQuery,commercialFilter,parseCommercial,REVIEW_PATH,REVIEW_PIN,optionalReview,typedQuery,ASSETS,LANE_IDS,RATE,model,partAt,frameAt,blockAt,locate,picture,target,inspect,search,NATIVE_PATH,NATIVE_PIN,nativeEvidence,informed,key,stepPicture,visualTime,visualView,visualSnapshot,MULTIPART_PATH,MULTIPART_PIN,SPEECH_PATH,SPEECH_PIN,multipart,fullSpeech,selective};
 });

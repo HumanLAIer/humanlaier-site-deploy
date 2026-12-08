@@ -41,7 +41,79 @@
  function stepPicture(m,part,time,dir){const frames=m.parts.flatMap(a=>m.framesByPart.get(a.index)||[]);return dir>0?frames.find(f=>f.part>part||(f.part===part&&f.time>time+C.TOL)):[...frames].reverse().find(f=>f.part<part||(f.part===part&&f.time<time-C.TOL));}
  function inspect(m,part,mediaTime){const f=picture(m,part,mediaTime);if(!f)return null;return {ordinal:f.ordinal,time:f.time,boxes:f.boxes,observations:f.boxes?f.boxes.map((_,i)=>m.observations.get(key(part,f.ordinal,i))):null,primary:part===m.incumbentPart&&f.boxes?R.inspectAt(m.projection,m.view,mediaTime):null,reference:m.references.get(key(part,f.ordinal))||null};}
  function visualTime(m,part,t){return Number.isFinite(t)&&m.parts[part]?m.parts[part].visualOffset+t:null;}
- function visualView(m,all){const view=all?m.view.raw:m.view.focus,wrap=e=>({...e,part:m.incumbentPart,time:visualTime(m,m.incumbentPart,e.time),local:e});const sort=xs=>xs.sort((a,b)=>a.time-b.time);return {commercial:sort([...view.commercial.map(wrap),...[...m.references.values()].map(e=>({...e,reference:true,time:visualTime(m,e.part,e.time)}))]),fleeting:sort(view.fleeting.map(wrap))};}
+
+ // Exact upstream review-only producer: pilot fcc0368399c2c6e952d947939bb54e32908d6506.
+ // Function body unchanged; source gate and browser both execute it.
+function projectReviewed(mp,base,overlay,review,authority){
+ const need=(ok,msg)=>{if(!ok)throw Error(msg)},hash=x=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x),int=Number.isSafeInteger,key=(p,o)=>`${p}:${o}`;
+ need(mp.schema==="hl-ff-multipart-v1"&&mp.timeBase===90000&&hash(mp.sourceManifest)&&base.schema==="hl-mgiii-retained-picture-review-v1"&&overlay.schema==="hl-mg012-retained-overlay-v1"&&base.sourceManifest===mp.sourceManifest&&overlay.source_manifest===mp.sourceManifest&&base.multipart===overlay.multipart_sha256&&review.sourceManifest===mp.sourceManifest,"exact source manifest");
+ need(base.accepted===false&&base.associationPromoted===false&&overlay.identity_accepted===false&&overlay.production_commit===false&&overlay.new_rank_projection===false&&overlay.counts.committed_presentation_events===0,"review-only authority");
+ need(review.schema==="hl-dali-retrospective-source-review-v1"&&review.scope==="exposed_development_only"&&Array.isArray(authority)&&authority.length>0&&JSON.stringify(review.authority)===JSON.stringify(authority)&&new Set(authority).size===authority.length,"review authority");
+ const parts=new Map(),native=new Map(),rows=new Map(),obs=new Set(),seenDelta=new Set();
+ for(const p of mp.parts){need(int(p.part)&&!parts.has(p.part)&&hash(p.source)&&hash(p.media)&&p.rows.length>0,"source part");parts.set(p.part,p);let prev=-1,last=-1;for(const r of p.rows){need(r.length===10&&int(r[0])&&r[0]>prev&&int(r[1])&&int(r[5])&&[r[2],r[3],r[4]].every(x=>x===null||int(x))&&hash(r[6])&&(r[8]===null||(int(r[8])&&r[8]>=0&&r[8]>last)),"native roster");prev=r[0];if(r[8]!==null)last=r[8];native.set(key(p.part,r[0]),r);}}
+ function add(q,items,arity){for(const o of items){need(o.length===arity&&int(o[0])&&o[0]>=0&&hash(o[1])&&!obs.has(o[1])&&!q.proposals.some(v=>v[0]===o[0]),"observation identity");obs.add(o[1]);q.proposals.push([o[0],o[1]]);}}
+ for(const r of base.rows){const [p,o,pts,rgb,available,ticks,items]=r,k=key(p,o),n=native.get(k);need(r.length===7&&n&&!rows.has(k)&&pts===n[1]&&rgb===n[6]&&ticks===n[8]&&typeof available==="boolean"&&Array.isArray(items)&&(available||items.length===0),"retained native join");const q={part:p,ordinal:o,sourceTicks:pts,rawDecoder:n[2],rawPts:n[3],rawDts:n[4],historicalTicks:n[5],playbackOrdinal:n[7],durationTicks:n[9],rgb,playbackTicks:ticks,available,proposals:[]};add(q,items,3);rows.set(k,q);}
+ need(rows.size===native.size&&obs.size===overlay.counts.old_observations&&[...rows.values()].filter(q=>q.available).length===overlay.counts.old_measured,"base closure");
+ for(const r of overlay.rows){const [p,o,pts,rgb,ticks,items]=r,k=key(p,o),q=rows.get(k);need(r.length===6&&q&&!seenDelta.has(k)&&q.sourceTicks===pts&&q.rgb===rgb&&q.playbackTicks===ticks&&Array.isArray(items)&&(!q.available||items.length>0),"overlay native join");seenDelta.add(k);q.available=true;add(q,items,2);}
+ need(obs.size===overlay.counts.new_observations&&[...rows.values()].filter(q=>q.available).length===overlay.counts.new_measured,"overlay closure");
+ const pairByPart=new Map(),pairKeys=new Set();
+ for(const e of overlay.appearance_change_candidates){const a=rows.get(key(e.part,e.before[0])),b=rows.get(key(e.part,e.after[0])),pk=JSON.stringify([e.part,e.before,e.after]);need(a&&b&&a.available&&b.available&&e.before.length===3&&e.after.length===3&&a.sourceTicks===e.before[1]&&b.sourceTicks===e.after[1]&&a.proposals.some(x=>x[1]===e.before[2])&&b.proposals.some(x=>x[1]===e.after[2])&&a.ordinal<b.ordinal&&!pairKeys.has(pk)&&e.commercial_event===null&&e.presentation_role==="unresolved"&&e.status==="primary_appearance_change_candidate","existing pair lineage");pairKeys.add(pk);if(a.playbackTicks!==null&&b.playbackTicks!==null){if(!pairByPart.has(e.part))pairByPart.set(e.part,[]);pairByPart.get(e.part).push({before:e.before,after:e.after,lo:a.playbackTicks/90,hi:b.playbackTicks/90});}}
+ need(pairKeys.size===overlay.counts.direct_relations.change,"existing pair closure");
+ const events=[],episodes=[],boundaries=[],ids=new Set(),role=new Set(["foreground","handling","stand_display","background"]),kinds=new Set(["visible_face_continuity_review","appearance_replacement_review","role_transition_review","role_presence_review"]);
+ const loc=q=>({...q,source:parts.get(q.part).source,media:parts.get(q.part).media,proposalAssociation:"unresolved"});
+ const flags={accepted:false,physicalIdentity:"unresolved",printIdentity:"unresolved",commercialEvent:null,causalAvailability:null,missingDetectionIsAbsence:false,continuousOccupancyEstablished:false,evidenceClass:"independent_retrospective_source_review"};
+ for(const g of review.groups){const p=parts.get(g.part);need(p&&p.source===g.source&&p.media===g.media&&typeof g.id==="string"&&g.id.length>0&&!ids.has(g.id)&&authority.includes(g.reviewRef),"review source/authority");ids.add(g.id);
+  const all=[...rows.values()].filter(q=>q.part===g.part&&q.playbackTicks!==null).sort((a,b)=>a.playbackTicks-b.playbackTicks),last=all[all.length-1];need(last,"seekable part");
+  const scope={group:g.id,part:g.part,source:g.source,media:g.media,reviewRef:g.reviewRef,...flags};
+  const bounds=(lo,hi)=>{need(int(lo)&&int(hi)&&lo>=0&&hi>=lo&&hi<=Math.ceil(last.playbackTicks/90)+Math.ceil(p.rows[p.rows.length-1][9]/90),"review interval");return [lo,hi];};
+  const evidence=(lo,hi,anchors=[])=>{bounds(lo,hi);need(Array.isArray(anchors)&&new Set(anchors).size===anchors.length,"unique anchors");const selected=all.filter(q=>Math.round(q.playbackTicks/90)>=lo&&Math.round(q.playbackTicks/90)<=hi),explicit=anchors.map(o=>{const q=rows.get(key(g.part,o));need(int(o)&&q&&q.available&&q.playbackTicks!==null&&Math.round(q.playbackTicks/90)>=lo&&Math.round(q.playbackTicks/90)<=hi,"explicit source anchor");return loc(q);});const preceding=all.filter(q=>Math.round(q.playbackTicks/90)<lo).slice(-1),following=all.filter(q=>Math.round(q.playbackTicks/90)>hi).slice(0,1);return {reviewPlaybackMs:[lo,hi],selectedWithinReviewWindow:selected.map(loc),explicitSourceAnchors:explicit,seekNeighborsOnly:[...preceding,...following].map(loc),pairCandidates:(pairByPart.get(g.part)||[]).filter(e=>Math.max(lo,e.lo)<Math.min(hi,e.hi)||Math.abs(lo-e.hi)<0.5||Math.abs(hi-e.lo)<0.5),reviewTimestampNotNativeClock:true};};
+  const emit=(item)=>{need(kinds.has(item.kind)&&typeof item.before==="string"&&item.before.length&&typeof item.after==="string"&&item.after.length,"typed reviewed item");if(item.kind==="role_transition_review"||item.kind==="role_presence_review")need(role.has(item.before)&&role.has(item.after)&&(item.kind==="role_transition_review"?item.before!==item.after:item.before===item.after)&&typeof item.face==="string","role scope");else need(item.kind==="visible_face_continuity_review"?item.before===item.after:item.before!==item.after,"face scope");
+   events.push({...scope,kind:item.kind,before:item.before,after:item.after,face:item.face??null,note:item.note??null,...evidence(item.lo,item.hi,item.anchors??[])});};
+  if(g.kind==="sequence"){need(g.leftCensored===true&&g.rightCensored===true&&Array.isArray(g.episodes)&&g.episodes.length>=2,"review sequence/censor");let prior=null;for(const e of g.episodes){need(typeof e.face==="string"&&e.face.length&&role.has(e.role)&&e.role==="foreground","reviewed episode");bounds(e.lo,e.hi);if(prior){need(prior.hi<e.lo&&prior.face!==e.face,"distinct ordered reviewed episodes");emit({kind:"appearance_replacement_review",before:prior.face,after:e.face,lo:prior.hi,hi:e.lo});}episodes.push({...scope,kind:"observed_foreground_face_episode_review",face:e.face,role:e.role,...evidence(e.lo,e.hi),leftCensored:prior===null,rightCensored:e===g.episodes[g.episodes.length-1]});prior=e;}}
+  else if(g.kind==="explicit"){need(Array.isArray(g.items)&&g.items.length>0,"explicit review items");for(const e of g.items)emit(e);}
+  else {need(g.kind==="boundary"&&["left","right"].includes(g.side),"source boundary");boundaries.push({...scope,kind:"source_boundary_censored",side:g.side,locator:loc(g.side==="left"?all[0]:last),locatorRole:"nearest_selected_source_boundary_navigation_only",crossSourceTransition:null});}
+ }
+ return {schema:"hl-dali-reviewed-brackets-candidate-v1",sourceManifest:mp.sourceManifest,reviewScope:review.scope,existingPairCount:pairKeys.size,committedEvents:0,episodes,events,boundaries};
+}
+
+ const DALI_PATH='/streaming-demo/focused-fighters/dali-reviewed-source.json',DALI_PIN='b9f42f0d2a6ff86770e7d50e8c97ed711944d08dd879100ed92954ae6aba774e',DALI_AUTHORITIES=Object.freeze(["https://github.com/HumanLAIer/hl-livestream-pilot/issues/215#issuecomment-7497685628","https://github.com/HumanLAIer/hl-livestream-pilot/issues/215#issuecomment-7498611766","https://github.com/HumanLAIer/hl-livestream-pilot/issues/215#issuecomment-7485293994"]);
+ function daliReview(m,mp,base,overlay,review){
+  need(m.multipart&&mp.sourceManifest===MANIFEST,'DALI consumer source binding');
+  const x=projectReviewed(mp,base,overlay,review,DALI_AUTHORITIES),all=[];
+  need(x.episodes.length===9&&x.events.length===15&&x.boundaries.length===2&&x.existingPairCount===109&&x.committedEvents===0,'DALI consumer roster');
+  const name=e=>e.kind==='observed_foreground_face_episode_review'?e.face:e.kind==='visible_face_continuity_review'?e.before+' · reviewed continuity':e.kind==='appearance_replacement_review'?e.before+' → '+e.after:e.kind==='role_transition_review'?e.face+' · '+e.before.replaceAll('_',' ')+' → '+e.after.replaceAll('_',' '):e.kind==='role_presence_review'?e.face+' · '+e.after.replaceAll('_',' '):'Source boundary · '+e.side+' censored';
+  const add=(e,id,q,kind,related=null)=>{const p=m.parts[e.part],f=target(m,e.part,q.ordinal);need(p.sourcePartSha256===e.source&&p.sha256===e.media&&q.part===e.part&&q.playbackTicks/90000===f.expected,'DALI consumer locator');all.push({id,reviewed:true,reference:true,part:e.part,ordinal:f.ordinal,time:visualTime(m,e.part,f.expected),name:name(e),review:e,locatorKind:kind,related,other:e.kind==='role_presence_review'&&e.after==='background'||e.kind==='source_boundary_censored'});};
+  for(const [i,e] of [...x.episodes,...x.events].entries()){
+   if(e.group==='rapid'&&e.kind==='appearance_replacement_review')continue;
+   const a=e.selectedWithinReviewWindow,b=e.explicitSourceAnchors,n=e.seekNeighborsOnly,q=b.at(-1)||(e.kind==='observed_foreground_face_episode_review'?a[0]:a.at(-1))||n.find(q=>Math.round(q.playbackTicks/90)>e.reviewPlaybackMs[1])||n.at(-1);need(q,'DALI usable locator');
+   const prior=e.kind==='observed_foreground_face_episode_review'?x.events.find(w=>w.group===e.group&&w.after===e.face)||null:null;
+   add(e,'dali-'+i,q,b.length?'explicit reviewed anchor':a.length?'selected picture within review window':'nearby picture only — not an endpoint',prior);
+  }
+  for(const [i,e] of x.boundaries.entries())add(e,'dali-boundary-'+i,e.locator,'boundary navigation only');
+  need(all.length===18,'DALI review presentation inventory');return {projection:x,entries:all};
+ }
+
+
+ // A reviewed window is source-local retrospective context. Only exact selected
+ // locators are exposed; no interpolation, continuous occupancy or inferred identity.
+ function daliAt(entries,part,ordinal){
+  return entries.flatMap(e=>{
+   if(e.part!==part)return [];
+   const w=e.review,selected=w.selectedWithinReviewWindow||[],explicit=w.explicitSourceAnchors||[],inside=selected.some(q=>q.ordinal===ordinal),at=e.ordinal===ordinal;
+   if(!inside&&!at)return [];
+   let label=e.name,scope='reviewed source window · not frame identity';
+   if(w.kind==='source_boundary_censored')scope='boundary navigation only';
+   else if(w.kind==='appearance_replacement_review'&&explicit.length>=2){
+    if(ordinal===explicit[0].ordinal){label=w.before+' · earlier reviewed appearance';scope='earlier anchor; no later appearance claim';}
+    else if(ordinal===explicit.at(-1).ordinal){label=w.after+' · later reviewed appearance';scope='later anchor; transition time unresolved';}
+    else {label='Appearance change bracket';scope='inside reviewed bracket; current face unresolved';}
+   }else if(w.kind==='visible_face_continuity_review'&&ordinal!==e.ordinal){label=w.before+' · reviewed window';scope='current face or proposal association unresolved';}
+   else if(w.kind==='role_transition_review'&&!inside){scope='nearby picture only — not transition endpoint';}
+   else if(w.kind==='role_transition_review'&&explicit.length&&ordinal===explicit[0].ordinal){label=w.face+' · role-change bracket';scope='earlier locator; no absence or later-role assertion';}
+   return [{entry:e,label,scope,inside,at}];
+  });
+ }
+ function visualView(m,all,reviewed=[]){const view=all?m.view.raw:m.view.focus,wrap=e=>({...e,part:m.incumbentPart,time:visualTime(m,m.incumbentPart,e.time),local:e});const sort=xs=>xs.sort((a,b)=>a.time-b.time);return {commercial:sort([...view.commercial.map(wrap),...[...m.references.values()].map(e=>({...e,reference:true,time:visualTime(m,e.part,e.time)})),...reviewed.filter(e=>!e.other)]),fleeting:sort([...view.fleeting.map(wrap),...reviewed.filter(e=>e.other)])};}
  function visualSnapshot(m,e,t){if(!Number.isFinite(t)||t<e.time-1e-9)return null;if(e.reference)return e;const w=R.snapshot(e.local,t-m.parts[e.part].visualOffset);return w?{...w,part:e.part}:null;}
  // The validated Babel row is the same source-scoped selected view used by the ticker.
  function selectedReview(m,c,babel){const r=babel?.rows.get(c.id);return r?.acceptedSelection===true&&r.transfer&&r.clip===c.id&&r.source===m.parts[c.part].sourcePartSha256&&r.frames[0]===c.startFrame&&r.frames[1]===c.endFrame?r:null;}
@@ -233,5 +305,5 @@
   need(rows.size===m.clips.length,'Babel all-source closure');return {rows,approved:approved.size,humanReviewedTransfers:transfers.size,ownerReviewedCorrections:[...transfers.values()].filter(a=>a.kind==='localized_owner_reviewed_lexical_correction').length,automaticCorrections:0,coverage:retained?.coverage||null};
  }
  function babelNote(row){if(!row)return null;if(row.transfer)return row.transfer.kind==='localized_owner_reviewed_lexical_correction'?'Owner-reviewed lexical correction · source-local context; retrospective':'Human-reviewed historical correction · exact audio peer; retrospective';if(row.review)return 'Review alternative: '+row.review.substitution.from+' → '+row.review.substitution.to+' ('+row.review.substitution.count+' mentions; unconfirmed)';if(row.referenceLeads.length)return 'Context lead: '+row.referenceLeads.map(r=>r.name).filter((v,i,a)=>a.indexOf(v)===i).slice(0,2).join(' / ')+'? (not spoken-word evidence)';return null;}
- return {BABEL_PATH,BABEL_PIN,BABEL_PEER_PATH,BABEL_PEER_PIN,babelReview,babelNote,contextSearch,retainedOverlay,RETAINED_OVERLAY_PATH,RETAINED_OVERLAY_PIN,RETAINED_PICTURE_PATH,RETAINED_PICTURE_PIN,retainedPictureEvidence,retainedPictureAt,retainedPictureSearch,COMMERCIAL_PATH,COMMERCIAL_PIN,NOV17_COMPARISON,NOV17_COMPARISON_PIN,NOV17_MANIFEST,NOV17_MANIFEST_PIN,commercialEvidence,commercialQuery,commercialFilter,parseCommercial,REVIEW_PATH,REVIEW_PIN,optionalReview,typedQuery,ASSETS,LANE_IDS,RATE,model,partAt,frameAt,blockAt,locate,picture,target,inspect,search,NATIVE_PATH,NATIVE_PIN,nativeEvidence,informed,key,stepPicture,visualTime,visualView,visualSnapshot,MULTIPART_PATH,MULTIPART_PIN,SPEECH_PATH,SPEECH_PIN,multipart,fullSpeech,selective};
+ return {DALI_PATH,DALI_PIN,DALI_AUTHORITIES,projectReviewed,daliReview,daliAt,BABEL_PATH,BABEL_PIN,BABEL_PEER_PATH,BABEL_PEER_PIN,babelReview,babelNote,contextSearch,retainedOverlay,RETAINED_OVERLAY_PATH,RETAINED_OVERLAY_PIN,RETAINED_PICTURE_PATH,RETAINED_PICTURE_PIN,retainedPictureEvidence,retainedPictureAt,retainedPictureSearch,COMMERCIAL_PATH,COMMERCIAL_PIN,NOV17_COMPARISON,NOV17_COMPARISON_PIN,NOV17_MANIFEST,NOV17_MANIFEST_PIN,commercialEvidence,commercialQuery,commercialFilter,parseCommercial,REVIEW_PATH,REVIEW_PIN,optionalReview,typedQuery,ASSETS,LANE_IDS,RATE,model,partAt,frameAt,blockAt,locate,picture,target,inspect,search,NATIVE_PATH,NATIVE_PIN,nativeEvidence,informed,key,stepPicture,visualTime,visualView,visualSnapshot,MULTIPART_PATH,MULTIPART_PIN,SPEECH_PATH,SPEECH_PIN,multipart,fullSpeech,selective};
 });

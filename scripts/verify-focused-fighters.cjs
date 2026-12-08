@@ -72,6 +72,45 @@ function run(root){
  const none=F.contextSearch(mv,'zzzzzzzzzzzzzzzzzz',e,ms,review,pr);assert.equal(none.relation,'unresolved');assert.equal(none.audio.length+none.visual.length+none.ranks.total,0);assert.throws(()=>F.contextSearch(mv,'2:4',e,ms,review,pr));
  console.log('FOCUSED_FIGHTERS_MULTIMODAL_LOOKUP_GATE '+JSON.stringify({sourceParity:true,speechBlocks:context.audio.length,originalVisualCandidates:context.visual.length,rankPictures:context.ranks.total,measured:context.coverage.measured,relation:context.relation,missingUnknown:true}));
  console.log('FOCUSED_FIGHTERS_MULTIPART_GATE '+JSON.stringify({parts:3,scheduled:1525,calibrated:1521,unavailable:4,referenceCandidates:85,named:82,nativeAlternatives:61,guardedInformed:4,protected:4,actualCallerNegatives:14}));
+
+ const db=fs.readFileSync(path.join(root,F.DALI_PATH.slice(1)));assert.equal(sha(db),F.DALI_PIN);const dReview=JSON.parse(db),daliResult=F.daliReview(mv,visual,pv,ov,dReview),dali=daliResult.entries;
+ assert.deepEqual(daliResult.projection,require('./dali-review/result.json'));
+ function runControls(project,mp,base,overlay,review,authority){
+ const clone=x=>JSON.parse(JSON.stringify(x)),need=(a,m)=>{if(!a)throw Error(m)},run=(m=mp,b=base,o=overlay,r=review,a=authority)=>project(m,b,o,r,a);
+ const r=run();let passed=0;const neg=(label,fn)=>{let caught=false;try{fn()}catch(e){caught=true}need(caught,label);passed++;};
+ const mutate=(x,fn)=>{const c=clone(x);fn(c);return c;};
+ neg("source manifest",()=>run(mutate(mp,x=>x.sourceManifest="0".repeat(64))));
+ neg("review authority",()=>run(mp,base,overlay,mutate(review,x=>x.groups[0].reviewRef="unapproved")));
+ neg("review media",()=>run(mp,base,overlay,mutate(review,x=>x.groups[0].media="0".repeat(64))));
+ neg("wrong part",()=>run(mp,base,overlay,mutate(review,x=>x.groups[0].part=0)));
+ neg("review interval reversal",()=>run(mp,base,overlay,mutate(review,x=>x.groups[0].episodes[1].lo=76000)));
+ neg("duplicate group",()=>run(mp,base,overlay,mutate(review,x=>x.groups.push(x.groups[0]))));
+ neg("fabricated role",()=>run(mp,base,overlay,mutate(review,x=>x.groups[4].items[0].after="sold")));
+ neg("anchor outside window",()=>run(mp,base,overlay,mutate(review,x=>x.groups[1].items[0].anchors=[5700])));
+ neg("native RGB mismatch",()=>run(mp,mutate(base,x=>x.rows[0][3]="0".repeat(64))));
+ neg("overlay tick mismatch",()=>run(mp,base,mutate(overlay,x=>x.rows[0][4]++)));
+ neg("promoted pair",()=>run(mp,base,mutate(overlay,x=>x.appearance_change_candidates[0].commercial_event="sale")));
+ neg("unbounded source time",()=>run(mp,base,overlay,mutate(review,x=>x.groups[1].items[0].hi=999999999)));
+ neg("unapproved source boundary",()=>run(mp,base,overlay,mutate(review,x=>x.groups[6].side="middle")));
+ need(r.episodes.length===9&&r.events.filter(x=>x.group==="rapid").length===8&&r.boundaries.length===2&&r.existingPairCount===109,"review inventory");
+ const continuity=r.events.find(e=>e.kind==="visible_face_continuity_review");
+ need(continuity.explicitSourceAnchors.map(x=>x.ordinal).join(",")==="736,744"&&continuity.explicitSourceAnchors[1].proposals.length===2&&continuity.explicitSourceAnchors[1].proposalAssociation==="unresolved","nonadjacent actual witness and simultaneous proposals");
+ const exit=r.events.find(e=>e.kind==="role_transition_review"&&e.before==="foreground");
+ need(exit.explicitSourceAnchors[0].available&&exit.explicitSourceAnchors[0].proposals.length===0&&exit.missingDetectionIsAbsence===false,"real measured zero remains unknown");
+ const stand=r.events.find(e=>e.kind==="role_transition_review"&&e.after==="stand_display");
+ need(stand.selectedWithinReviewWindow.length===0&&stand.seekNeighborsOnly.length===2&&stand.reviewTimestampNotNativeClock,"role placement remains media review, no invented native clock");
+ need([...r.events,...r.episodes,...r.boundaries].every(e=>e.accepted===false&&e.physicalIdentity==="unresolved"&&e.commercialEvent===null&&e.causalAvailability===null)&&r.committedEvents===0,"nonpromotion");
+ for(const e of [...r.events,...r.episodes])for(const q of [...e.selectedWithinReviewWindow,...e.explicitSourceAnchors,...e.seekNeighborsOnly]){const n=mp.parts.find(p=>p.part===q.part).rows.find(n=>n[0]===q.ordinal);need(q.rawDecoder===n[2]&&q.rawPts===n[3]&&q.rawDts===n[4]&&q.historicalTicks===n[5]&&q.playbackOrdinal===n[7]&&q.durationTicks===n[9],"raw-clock column identity");}
+ need(JSON.stringify(r)===JSON.stringify(run()),"determinism");
+ return {negativeControls:passed,positiveControls:7,rapidBrackets:r.events.filter(e=>e.group==="rapid").length,rapidOverlappingPairCandidates:r.events.filter(e=>e.group==="rapid"&&e.pairCandidates.length).length,otherReviewEvents:r.events.filter(e=>e.group!=="rapid").length,boundaries:r.boundaries.length,committedEvents:r.committedEvents,existingPairCount:r.existingPairCount};
+}
+
+ assert.deepEqual(runControls(F.projectReviewed,visual,pv,ov,dReview,F.DALI_AUTHORITIES),require('./dali-review/receipt.json').controls);
+ for(const all of [false,true]){const old=F.visualView(mv,all),n=F.visualView(mv,all,dali);assert.equal(n.commercial.length+n.fleeting.length,old.commercial.length+old.fleeting.length+18);for(const lane of ['commercial','fleeting'])assert.deepEqual(n[lane].filter(e=>!e.reviewed),old[lane]);}
+ assert.equal(dali.filter(e=>e.review.kind==='observed_foreground_face_episode_review').length,9);assert.equal(dali.filter(e=>e.related).length,8);for(const [part,ordinal,face] of [[1,1540,'Oddish'],[1,1548,'Ralts'],[1,1559,'Raichu'],[1,1580,'Braviary'],[0,5700,'Carbink'],[0,5704,'Pecharunt'],[1,1364,'Wurmple'],[1,1384,'Exeggutor']])assert(F.daliAt(dali,part,ordinal).some(w=>w.label.includes(face)));assert(F.daliAt(dali,1,3056).some(w=>w.scope.includes('nearby picture only')));assert(F.daliAt(dali,1,3000).some(w=>w.label.includes('Kangaskhan'))&&F.daliAt(dali,1,3000).some(w=>w.label.includes('background')));assert.equal(F.daliAt(dali,2,744).length,0);
+ const dc=dali.find(e=>e.review.kind==='visible_face_continuity_review');assert.deepEqual(dc.review.explicitSourceAnchors.map(q=>q.ordinal),[736,744]);assert.equal(dc.ordinal,744);assert.equal(F.visualSnapshot(mv,dc,dc.time-0.00001),null);assert.equal(F.visualSnapshot(mv,dc,dc.time),dc);
+ const stand=dali.find(e=>e.review.kind==='role_transition_review'&&e.review.after==='stand_display');assert.equal(stand.review.selectedWithinReviewWindow.length,0);assert.equal(stand.ordinal,3056);assert.match(stand.locatorKind,/nearby picture only/);
+ console.log('MG017_DALI_REVIEW_ADOPTER_GATE '+JSON.stringify({reviewed:18,episodes:9,brackets:8,rawPairs:109,committed:0,negativeControls:13,oldConsumersPreserved:true,exactProducerParity:true}));
  console.log('FOCUSED_FIGHTERS_PUBLIC_SOURCE_GATE '+JSON.stringify({parts:3,sourceFrames:v.totalFrames,blocks:43,cells:129,visualObservations:302,sourcePictureTargets:191,quarantined:1,missingCells:3,publicOnly:true}));return v;
 }
 if(require.main===module)run(process.argv[2]||path.resolve(__dirname,'../.pages-build'));

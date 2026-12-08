@@ -1,0 +1,24 @@
+{
+  "scope": "retrospective exposed development candidate",
+  "execution": "actual projectReviewed and runControls functions executed in V8 Code Mode over the three exact GitHub source blobs, not Node wrapper or hosted actual-caller CI",
+  "controls": {
+    "negativeControls": 13,
+    "positiveControls": 7,
+    "rapidBrackets": 8,
+    "rapidOverlappingPairCandidates": 5,
+    "otherReviewEvents": 7,
+    "boundaries": 2,
+    "committedEvents": 0,
+    "existingPairCount": 109
+  },
+  "newInference": 0,
+  "newVideoDecode": 0,
+  "productionMutation": false,
+  "existingPairConsumerChanged": false,
+  "limitations": [
+    "review windows reported to milliseconds, not native-clock truth",
+    "selected rows and seek neighbors do not establish proposal identity or independent correctness",
+    "not blind event accuracy, autonomous event detection, acceptance or publication"
+  ],
+  "clockRepair": "First authored candidate mislabeled columns rawDecoder/rawPts/rawDts. Exact site multipart parser inspected; corrected to indexes 2/3/4, retained historical ticks and calibrated playback ordinal/duration; full actual locators checked. First branch commit retained as negative history."
+}

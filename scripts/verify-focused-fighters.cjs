@@ -121,6 +121,28 @@ function run(root){require('./verify-generated-demo.cjs').run(root);
  for(const [part,ordinal,term] of [[1,1559,'Raichu'],[1,1580,'Braviary'],[0,5700,'Carbink'],[0,5704,'Pecharunt'],[1,1364,'Wurmple'],[1,1384,'Exeggutor']]){const query=(name,ds)=>F.search(mv,'cards',name,e,ms,review,babel,ds);const a=query(term,dali).filter(w=>w.reviewed&&w.part===part&&w.ordinal===ordinal);assert.equal(a.length,1);assert.equal(a[0].time,F.target(mv,part,ordinal).expected);assert.match(a[0].text,/Reviewed appearance:.*no verified physical identity, print or transaction/);assert(!query(term,[]).some(w=>w.reviewed));const b=F.contextSearch(mv,term,e,ms,review,null,babel,dali);assert.equal(b.relation,'unresolved');assert(b.visual.some(w=>w.reviewed&&w.id===a[0].id));}
  assert(!F.search(mv,'cards','Pecharunt',e,ms,review,babel,dali).some(w=>w.reviewed&&w.part===0&&w.ordinal===5700));assert(!F.search(mv,'cards','Wurmple',e,ms,review,babel,dali).some(w=>w.reviewed&&w.part===1&&w.ordinal===1384));assert(!F.search(mv,'cards','Togekiss',e,ms,review,babel,dali).some(w=>w.reviewed&&[1528,1532,1540,1548,1559,1568,1580,1628,1696].includes(w.ordinal)));
  for(const mutate of [z=>z[0].review.accepted=true,z=>z[0].review.source='0'.repeat(64),z=>z[0].review.commercialEvent='sale',z=>z[0].review.selectedWithinReviewWindow[0].rgb='0'.repeat(64)]){const z=structuredClone(dali);mutate(z);assert.throws(()=>F.search(mv,'cards','Stunfisk',e,ms,review,babel,z));}
+
+ // MG030S actual reviewed source anchors; preserve incumbent and all unknowns.
+ {
+ const scope='scope:nov22 kind:asr domain:any ',plain=a=>{const {presentationContext,...rest}=a;return rest;};
+ const cases=[['Wurmple','clip025',1,[1364,1384],['Wurmple','Exeggutor']],['Carbink','clip019',0,[5700,5704],['Carbink','Pecharunt']]];
+ for(const [term,clip,part,ordinals,faces] of cases){
+  const q=scope+term,old=F.commercialQuery(ce,q,mv,babel),n=F.commercialQuery(ce,q,mv,babel,dali);
+  assert.deepEqual(plain(n),plain(old));assert.equal(old.presentationContext.length,0);assert.equal(n.presentationContext.length,1);
+  const z=n.presentationContext[0];assert.equal(z.clip,clip);assert.equal(z.part,part);assert.deepEqual(z.anchors.map(x=>x.ordinal),ordinals);assert.deepEqual(z.anchors.map(x=>x.face),faces);
+  assert(z.accepted===false&&z.commercialAuthority===null&&z.causalAvailability===null);assert.equal(n.reviewed.find(x=>x.clip===clip).rawId,z.rawId);
+  for(const a of z.anchors)assert.equal(F.target(mv,part,a.ordinal).expected,a.playbackTicks/90000);
+ }
+ for(const q of ['scope:nov17 Wurmple','scope:nov22 requires:verified_payment Wurmple','scope:nov22 quantity:25 Wurmple','scope:nov22 related:iv:other Wurmple',scope+'Groudon',scope+'Exeggutor',scope+'Pecharunt','quantity:25','task:prices','auction'])assert.equal(F.commercialQuery(ce,q,mv,babel,dali).presentationContext.length,0);
+ assert.equal(F.commercialQuery(ce,scope+'Wurmple',mv,null,dali).presentationContext.length,0);
+ const relevant=dali.find(x=>x.review.before==='Wurmple'&&x.review.after==='Exeggutor');
+ for(const mutate of [z=>z.review.source='0'.repeat(64),z=>z.review.media='0'.repeat(64),z=>z.review.part=0,z=>z.review.kind='role_transition_review',z=>z.review.commercialEvent='sale',z=>z.review.accepted=true,z=>z.review.causalAvailability=true,z=>z.review.explicitSourceAnchors[0].rgb='0'.repeat(64),z=>z.review.explicitSourceAnchors.reverse(),z=>z.review.explicitSourceAnchors[1].playbackTicks+=9000000,z=>z.review.explicitSourceAnchors[1].proposalAssociation='accepted',z=>z.review.reviewRef='unapproved']){
+  const bad=structuredClone(relevant);mutate(bad);assert.equal(F.commercialQuery(ce,scope+'Wurmple',mv,babel,[bad]).presentationContext.length,0);
+ }
+ assert.equal(F.commercialQuery(ce,scope+'Wurmple',mv,babel,[relevant,relevant]).presentationContext.length,0);
+ const late=structuredClone(babel);late.rows.get('clip025').transfer.witness.decoderSamples=[1106261,1200000];assert.equal(F.commercialQuery(ce,scope+'Wurmple',mv,late,dali).presentationContext.length,0);
+ console.log('MG030S_COMMERCIAL_APPEARANCE_CONTEXT_PASS '+JSON.stringify({positiveQueries:2,exactAnchors:4,typedAndRawUnchanged:true,noCommercialPromotion:true}));
+ }
  console.log('MERCATOR_DALI_SEARCH_SOURCE_PASS');
  console.log('MG017_DALI_REVIEW_ADOPTER_GATE '+JSON.stringify({reviewed:18,episodes:9,brackets:8,rawPairs:109,committed:0,negativeControls:13,oldConsumersPreserved:true,exactProducerParity:true}));
  console.log('FOCUSED_FIGHTERS_PUBLIC_SOURCE_GATE '+JSON.stringify({parts:3,sourceFrames:v.totalFrames,blocks:43,cells:129,visualObservations:302,sourcePictureTargets:191,quarantined:1,missingCells:3,publicOnly:true}));return v;

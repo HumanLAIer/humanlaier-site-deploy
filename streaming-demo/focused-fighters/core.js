@@ -252,7 +252,33 @@ function projectReviewed(mp,base,overlay,review,authority){
  const k=[r.scope,r.kind,r.clip,r.lane,r.chat].join(':');need(!keys.has(k),'Duplicate source lane');keys.add(k);for(const a of r.events){const l=a.literal;need(l&&Number.isInteger(l.start)&&Number.isInteger(l.end)&&l.start>=0&&l.end>l.start&&r.text.slice(l.start,l.end)===l.text,'Commercial literal span');need(['price_observation','quantity_mention'].includes(a.event_type)&&Object.keys(a).every(k=>['event_type','literal','amount','amount_kind','role_reason','currency','conditional','historical','quoted','qualifier','scale_status','currency_token','quantity','grade_text'].includes(k)),'No new event authority');if(a.event_type==='price_observation'){decimal(a.amount);need(['price_inquiry','price_reference','unknown'].includes(a.amount_kind)&&a.currency===null&&typeof a.conditional==='boolean'&&typeof a.historical==='boolean'&&typeof a.quoted==='boolean','Price role/authority');}else need(Number.isInteger(a.quantity)&&a.quantity>=0,'Quantity');events++;}rows.push({...r,...where});}
  need(ff===84&&old===12&&chat===3&&events===6&&x.coverage.retainedSources===4700&&x.coverage.proposals===265&&x.coverage.groups===24&&x.coverage.publishedSources===99&&x.coverage.publishedGroups===11,'Commercial projection closure');const e={rows};need(x.parity.length===13&&x.parity.every(p=>JSON.stringify(commercialFilter(e,p.q).map(r=>r.id))===JSON.stringify(p.ids)),'Existing Composition parity');return e;}
  // Task navigation composes existing typed predicates on authorized event values; no new events or source authority.
- function commercialQuery(e,s,m=null,babel=null){need(e,'Commercial source projection unavailable');const q=parseCommercial(s);let hits;
+ // Inspection-only join of validated lexical and independently reviewed appearance evidence.
+ function reviewedAppearanceContext(e,m,babel,dali,q,reviewed){
+  if(!m?.multipart||!babel||!Array.isArray(dali)||q.requires)return [];
+  const out=[];
+  for(const r of reviewed){
+   const c=m.clips.find(x=>x.id===r.clip),p=c&&m.parts[c.part],row=c&&selectedReview(m,c,babel),a=row?.transfer,w=a?.witness;
+   if(!c||!p||a?.kind!=='localized_owner_reviewed_lexical_correction'||a.reviewer!=='owner'||a.reviewDecision!=='retrospective_lexical_positive'||a.acousticTruth!==null||a.causalAvailability!==null||a.automaticCorrection!==false||a.source!==p.sourcePartSha256||a.part!==p.part||a.wav!==c.wavSha256||JSON.stringify(a.frames)!==JSON.stringify([c.startFrame,c.endFrame])||!sourceMatch(a.replacement,q.terms)||w?.kind!=='independently_reviewed_source_local_lead'||w.part!==c.part||w.timeBase!==90000||w.sampleRate!==RATE||w.wordTimingVerified!==false||w.identityVerified!==false||w.relation!=='picture_in_reported_decoder_lead_interval'||!/^https:\/\/github\.com\/HumanLAIer\/hl-livestream-pilot\/issues\/216#issuecomment-\d+$/.test(w.review))continue;
+   const raw=e.rows.find(x=>x.id===r.rawId&&x.scope==='nov22'&&x.kind==='asr'&&x.clip===c.id&&x.lane==='2'&&x.source===a.source&&x.media===p.sha256&&x.wav===a.wav&&x.textSha===a.rawTextSha256&&x.text===row.incumbent&&JSON.stringify(x.span)===JSON.stringify(a.frames)&&(!x.excluded||q.domain==='any'));
+   if(!raw||r.part!==c.part||r.time!==c.mediaStart)continue;
+   const [lo,hi]=w.decoderSamples||[],origin=Math.round(p.pcmOriginMediaSeconds*RATE),numerator=t=>t*RATE-origin*90000;
+   if(!Number.isInteger(lo)||!Number.isInteger(hi)||lo<c.startFrame||lo>=hi||hi>c.endFrame||!Number.isSafeInteger(w.mediaTicks)||numerator(w.mediaTicks)<lo*90000||numerator(w.mediaTicks)>=hi*90000)continue;
+   const matches=[];
+   for(const entry of dali){
+    const z=entry.review,anchors=z?.explicitSourceAnchors;
+    if(entry.reviewed!==true||entry.part!==c.part||z?.part!==c.part||z.kind!=='appearance_replacement_review'||z.evidenceClass!=='independent_retrospective_source_review'||!DALI_AUTHORITIES.includes(z.reviewRef)||z.source!==a.source||z.media!==p.sha256||z.accepted!==false||z.physicalIdentity!=='unresolved'||z.printIdentity!=='unresolved'||z.commercialEvent!==null||z.causalAvailability!==null||z.continuousOccupancyEstablished!==false||z.missingDetectionIsAbsence!==false||z.before!==a.replacement||typeof z.after!=='string'||!z.after||z.after===z.before||!Array.isArray(anchors)||anchors.length!==2)continue;
+    const [first,last]=anchors;
+    if(first.ordinal!==w.ordinal||first.rgb!==w.rgb||first.playbackTicks!==w.mediaTicks||first.ordinal>=last.ordinal||first.playbackTicks>=last.playbackTicks)continue;
+    if(JSON.stringify(z.reviewPlaybackMs)!==JSON.stringify(anchors.map(x=>Math.round(x.playbackTicks/90))))continue;
+    const exact=anchors.every(x=>{const f=m.framesByPart.get(c.part)?.find(y=>y.ordinal===x.ordinal);return f&&x.available===true&&x.proposalAssociation==='unresolved'&&x.part===c.part&&x.source===a.source&&x.media===p.sha256&&x.rgb===f.rgb&&x.playbackTicks===f.playbackTicks&&Number.isSafeInteger(x.playbackTicks)&&numerator(x.playbackTicks)>=c.startFrame*90000&&numerator(x.playbackTicks)<c.endFrame*90000;});
+    if(!exact)continue;
+    matches.push({clip:c.id,rawId:raw.id,part:c.part,reviewRef:z.reviewRef,lexicalReview:a.authority,sourceLocalReview:w.review,anchors:anchors.map((x,i)=>({ordinal:x.ordinal,face:i?z.after:z.before,playbackTicks:x.playbackTicks})),authority:'retrospective_appearance_bracket_only',accepted:false,commercialAuthority:null,causalAvailability:null});
+   }
+   if(matches.length===1)out.push(matches[0]);
+  }
+  return out;
+ }
+ function commercialQuery(e,s,m=null,babel=null,dali=[]){need(e,'Commercial source projection unavailable');const q=parseCommercial(s);let hits;
   if(q.task){const {task,...base}=q,quantity=task==='quantities',field=quantity?'quantity':'price_role',type=quantity?'quantity_mention':'price_observation',value=quantity?'quantity':'amount_kind';
    const values=Object.hasOwn(base,field)?[base[field]]:[...new Set(e.rows.flatMap(r=>r.events.filter(a=>a.event_type===type).map(a=>a[value])))];
    const ids=new Set(values.flatMap(v=>commercialFilter(e,{...base,[field]:v}).map(r=>r.id)));hits=e.rows.filter(r=>ids.has(r.id));
@@ -272,7 +298,8 @@ function projectReviewed(mp,base,overlay,review,authority){
    if(!raw||!Array.isArray(a.span)||a.span.length!==2||row.incumbent.slice(...a.span)!==a.original||a.alternative!==row.incumbent.slice(0,a.span[0])+a.replacement+row.incumbent.slice(a.span[1]))continue;
    peerContext.push({hitId:r.id,rawId:raw.id,clip:c.id,part:c.part,time:c.mediaStart,rawText:raw.text,alternative:a.alternative,original:a.original,replacement:a.replacement,authority:'review_only_same_source',accepted:false,commercialAuthority:null});
   }
-  return {hits,reviewed,peerContext,status:q.requires?'unresolved_proof':hits.length||reviewed.length?'source_candidates':'no_observed_match_not_absence',requires:q.requires||null,proofUnscoped};
+  const presentationContext=lexical?reviewedAppearanceContext(e,m,babel,dali,q,reviewed):[];
+  return {hits,reviewed,peerContext,presentationContext,status:q.requires?'unresolved_proof':hits.length||reviewed.length?'source_candidates':'no_observed_match_not_absence',requires:q.requires||null,proofUnscoped};
  }
  // Retained source measurements, not the shadow association output. All prior
  // presentation histories remain unchanged; new review rows are picture-local.

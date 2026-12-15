@@ -58,3 +58,9 @@
  }
  document.getElementById('scenario-toggle').addEventListener('click',()=>{removed=!removed;scenario()});scenario();
 })();
+(()=>{const cards=[...document.querySelectorAll('.advisor-card')];if(!cards.length)return;
+ const closeAll=(except)=>cards.forEach(c=>{if(c!==except)c.setAttribute('aria-expanded','false')});
+ cards.forEach(c=>c.addEventListener('click',()=>{const open=c.getAttribute('aria-expanded')!=='true';closeAll(c);c.setAttribute('aria-expanded',String(open))}));
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()});
+ document.addEventListener('click',e=>{if(!e.target.closest('.advisor'))closeAll()});
+})();

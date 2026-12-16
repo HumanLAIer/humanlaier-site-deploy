@@ -4,8 +4,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#002147"><meta name="robots" content="noindex,nofollow,noarchive,nosnippet">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self';style-src 'self';img-src 'self' blob: data:;media-src 'self' blob:;connect-src 'self';object-src 'none';base-uri 'none';form-action 'none'">
-<title>Focused Fighters · REVEAL | Human LAIer</title><link rel="stylesheet" href="../showtime-20261216-v2/style.css">
-<script src="../showtime-20261216-v2/data.js" defer></script><script src="../showtime-20261216-v2/app.js" defer></script>
+<title>REVEAL · Human LAIer</title><link rel="stylesheet" href="../showtime-20261216-v3/style.css">
+<script src="../showtime-20261216-v3/data.js" defer></script><script src="../showtime-20261216-v3/app.js" defer></script>
 </head>
 <body>
 <a class="skip" href="#video">Skip to video</a>
@@ -37,15 +37,23 @@
 <div class="side">
 <section class="panel products" data-panel="cards"><div class="head"><h2 data-icon="card">Card appearances</h2><div class="arrows"><button id="tracked" hidden title="Jump to the first tracked card">Show track</button><button id="prevCard" data-icon="left" aria-label="Previous card"></button><button id="nextCard" data-icon="right" aria-label="Next card"></button></div></div>
 <div class="feed" id="cards" tabindex="0" aria-label="Card appearances. Scroll or choose a card to seek."></div></section>
-<section class="panel network" data-panel="network"><div class="head"><h2 data-icon="nodes">Constellation</h2><span id="people"></span></div>
+<section class="panel network" data-panel="network"><div class="head"><h2 data-icon="nodes">Constellation</h2><div class="netTools"><span id="people"></span><button id="moment" aria-pressed="false" title="Focus on the last 30 seconds">Now</button><button id="enlarge" aria-label="Expand constellation" data-icon="expand"></button></div></div>
 <div class="graph"><svg id="network" viewBox="0 0 410 156" role="group" aria-label="Conversation participants"></svg></div>
-<div id="legend"></div></section>
+<div id="legend"></div>
+<button id="roomActivity" aria-label="Explore room activity" title="Inspect joins, likes and follows"><span id="roomStatus"></span><svg viewBox="0 0 180 22" preserveAspectRatio="none" aria-hidden="true" id="roomChart"></svg></button></section>
 </div></div>
 <section class="insights panel" data-panel="insights"><div class="head"><h2 data-icon="pulse">Stream insights</h2><form id="searchForm" role="search"><span data-icon="search"></span><input type="search" id="query" placeholder="Search cards, people or moments" aria-label="Search cards, people or moments" autocomplete="off"><button id="clear" type="button" data-icon="close" aria-label="Clear search" hidden></button></form>
 <div class="arrows"><button id="prevMoment" data-icon="left" aria-label="Previous moments"></button><button id="nextMoment" data-icon="right" aria-label="More moments"></button></div></div>
 <div id="moments"></div></section>
 </div>
 </main>
+<dialog id="expanded" aria-label="Explore constellation">
+<div id="netMount"></div>
+<div class="netBar"><button id="netPlay">Play</button><output id="netTime"></output><input type="range" id="netSeek" min="0" step=".01" value="0" aria-label="Seek constellation"><button data-close>Close</button></div>
+<div class="netBar"><select id="activityFilter" aria-label="Activity type"><option value="all">All activity</option><option value="chat">Comments</option><option value="peer">@mentions</option><option value="address">To host</option><option value="call">Possible call-outs</option><option value="room">Room activity</option></select>
+<input id="findPerson" type="search" placeholder="Find a viewer" aria-label="Find a viewer">
+<select id="motion" aria-label="Motion"><option value="1">Vivid</option><option value=".45">Subtle</option><option value="0">Static</option></select></div>
+<div id="activityLog" class="dates"></div></dialog>
 <dialog id="detail"><div class="head"><h2 id="detailTitle"></h2><button data-close data-icon="close" aria-label="Close"></button></div><div id="detailBody"></div></dialog>
 <dialog id="settings"><div class="head"><h2>Replay settings</h2><button data-close data-icon="close" aria-label="Close"></button></div><div class="options">
 <label>Host transcript<select id="layer"></select></label>

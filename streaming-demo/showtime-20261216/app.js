@@ -18,7 +18,12 @@ function icon(name){const n=svg('svg',{viewBox:'0 0 24 24',class:'icon','aria-hi
 all('[data-icon]').forEach(e=>e.prepend(icon(e.dataset.icon)));
 const button=(label,fn,cls)=>{const b=el('button',cls,label);b.onclick=fn;return b},clamp=(a,b,c)=>Math.max(b,Math.min(c,a));
 const stamp=t=>Number.isFinite(t)?[Math.floor(t/60),Math.floor(t%60)].map(n=>String(n).padStart(2,'0')).join(':'):'';
-const timeOf=r=>r.detail?.seekSeconds??r.start;
+// Browsers truncate rational PTS to microseconds. Seek just inside the sampled
+// frame so that an exact boundary cannot resolve back onto the previous card.
+const timeOf=r=>{
+ const t=r.detail?.seekSeconds??r.start;
+ return ['card','scene'].includes(r.kind)&&r.end>r.start?Math.max(t,r.start+Math.min(.002,(r.end-r.start)/2)):t
+};
 let noticeTimer;
 function notify(t){$('notice').textContent=t;$('notice').hidden=false;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('notice').hidden=true,2400)}
 const data=window.SHOWTIME_DATA||await window.loadPublishedReplay();
@@ -45,12 +50,14 @@ async function change(i){
  const ticket=++serial;loading=true;part=i;v.pause();$('play').disabled=true;$('noMedia').hidden=false;$('noMedia').textContent='Loading recording…';$('overlay').replaceChildren();drawing='';
  try{const url=await mediaUrl(parts[i]);if(ticket!==serial)return;v.src=url;v.load()}catch(e){if(ticket===serial)error(e.message)}
 }
-function seek(t){
+let scrollTimer;
+function seek(t,sourcePane=null){
+ clearTimeout(scrollTimer);scrubbing=sourcePane;
  if(!Number.isFinite(t))return; current=clamp(t,0,duration-.001);
  const i=parts.findIndex(p=>p.start<=current&&current<p.end);if(i<0)return;
  pending=current-parts[i].start+(parts[i].origin||0);
  if(i!==part)change(i);else if(!loading)v.currentTime=pending;
- sync(true)
+ sync(true);scrubbing=null
 }
 v.onloadedmetadata=()=>{if(part<0)return;v.currentTime=clamp(pending,0,v.duration-.001);v.playbackRate=+$('speed').value;loading=false;
  document.documentElement.style.setProperty('--ratio',v.videoWidth/v.videoHeight);$('overlay').setAttribute('viewBox','0 0 '+v.videoWidth+' '+v.videoHeight);
@@ -62,7 +69,7 @@ v.addEventListener('seeked',()=>{
 });
 v.onerror=()=>error('Recording unavailable. Select a moment to retry.');
 v.onended=()=>{if(part+1<parts.length){wantPlay=true;seek(parts[part+1].start)}else{wantPlay=false;current=duration;sync(true);playState()}};
-function tick(){if(loading||part<0||v.seeking)return;const p=parts[part];current=clamp(p.start+v.currentTime-(p.origin||0),p.start,p.end);sync(false)}
+function tick(){if(loading||part<0||v.seeking)return;const p=parts[part];const t=clamp(p.start+v.currentTime-(p.origin||0),p.start,p.end);if(Math.abs(t-current)>.000002)current=t;sync(false)}
 v.ontimeupdate=tick;v.onseeked=()=>{tick();if(!loading)$('noMedia').hidden=true};
 function animate(){if(!v.paused&&!v.ended){tick();frameID=requestAnimationFrame(animate)}}
 v.onplay=()=>{playState();cancelAnimationFrame(frameID);animate()};v.onpause=()=>{playState();cancelAnimationFrame(frameID)};
@@ -97,18 +104,19 @@ function position(node,pane,force){
 const programmed=new WeakMap();
 function move(pane,y){pane.scrollTop=Math.max(0,y);programmed.set(pane,pane.scrollTop)}
 function bindFeed(pane,items){
- let timer;pane.onscroll=()=>{
+ pane.onscroll=()=>{
  if(!$('scrub').checked||Math.abs((programmed.get(pane)??0)-pane.scrollTop)<1||!pane.clientHeight)return;
- scrubbing=pane;clearTimeout(timer);
- timer=setTimeout(()=>{const a=items();if(!a.length){scrubbing=null;return}
+ scrubbing=pane;clearTimeout(scrollTimer);
+ scrollTimer=setTimeout(()=>{const a=items();if(!a.length){scrubbing=null;return}
  const pos=pane.scrollTop+pane.clientHeight*.27;
  const item=pane.scrollTop<1?a[0]:pane.scrollTop+pane.clientHeight>=pane.scrollHeight-2?a.at(-1):a.find(r=>r.node.offsetTop+r.node.offsetHeight>pos);
- if(item)seek(timeOf(item));scrubbing=null},100)
+ if(item)seek(timeOf(item),pane);scrubbing=null},100)
  };
+ pane.addEventListener('focusin',()=>{programmed.set(pane,pane.scrollTop);clearTimeout(scrollTimer);scrubbing=null});
  pane.onkeydown=e=>{if(['ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();const a=items(),j=a.findIndex(r=>r.node===document.activeElement);const r=a[clamp(j+(e.key==='ArrowDown'?1:-1),0,a.length-1)];if(r){r.node.focus({preventScroll:true});jump(r)}}};
 }
 bindFeed($('chat'),()=>chat);bindFeed($('cards'),()=>cards);
-function jump(r){if(r.kind==='chat')notify('Approximate chat position');seek(timeOf(r))}
+function jump(r){clearTimeout(scrollTimer);scrubbing=null;if(r.kind==='chat')notify('Approximate chat position');seek(timeOf(r))}
 function sync(force){
  range.value=current;$('clock').textContent=stamp(current);
  const ci=cards.findLastIndex(r=>r.start<=current),cr=cards[ci],active=cr&&current<cr.end?cr:null;

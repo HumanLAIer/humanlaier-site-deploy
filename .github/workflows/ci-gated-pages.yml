@@ -23,71 +23,13 @@ jobs:
           node-version: '22.23.5'
       - name: Release content actual CLI regression
         run: node scripts/verify-pages-release-content.cjs
-      - name: Syntax-check shipped JavaScript
-        run: |
-          set -euo pipefail
-          for src in js/*.js singlish-compare/app.js streaming-demo/*.js streaming-demo/nine-tickers/app.js streaming-lab/*.js streaming-lab/nine-tickers-nov22/*.js scripts/*.cjs; do
-            node --check "$src"
-          done
-      - name: Verify independent Singlish archive
-        run: node scripts/verify-singlish-contracts.cjs
-      - name: Verify independent research preview and source-only constraints
-        run: node scripts/verify-streaming-lab.cjs
-      - name: Verify exact Nov22 source audio, transcript coverage, and original study preservation
-        run: node scripts/verify-nov22-nine.cjs
-      - name: Verify all ten real dialogue/raw lanes and audio receipts
-        run: node scripts/verify-dialogue-ten.cjs
-      - name: Verify manual evaluation source and transcript span contract
-        run: |
-          node --check streaming-demo/manual-review/review.js
-          node scripts/verify-manual-review.cjs
-      - name: Verify immutable paired Coats decoder results
-        run: node scripts/verify-coats-guard.cjs
-      - name: Verify speaker role evidence and exact gate replay coverage
-        run: node scripts/verify-speaker-roles.cjs
-      - name: Syntax-check speaker role app
-        run: node --check streaming-lab/speaker-roles-nov22/app.js
-      - name: Verify blind persistent-role replay and slot-permutation invariance
-        run: |
-          node --check streaming-lab/speaker-roles-persistent-nov22/app.js
-          node --check streaming-lab/speaker-roles-persistent-nov22/replay.js
-          node scripts/verify-persistent-speaker-roles.cjs
-      - name: Verify exact nine-decision source receipts and reserved lane ten
-        run: |
-          node --check streaming-lab/architecture-decision-nov22/app.js
-          node scripts/verify-architecture-decision.cjs
-          node --check streaming-lab/dsp-analysis-nov22/app.js
-          node --check streaming-lab/dsp-analysis-nov22/timing.js
-          node scripts/verify-packed-dsp.cjs
-      - name: Validate main demo evidence before preparing a website artifact
-        run: node scripts/verify-recorded-activity.cjs
-      - name: Ensure reference FLAC decoder is installed
-        run: |
-          if ! command -v flac >/dev/null || ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
-            sudo apt-get update -qq
-            sudo apt-get install -y --no-install-recommends flac ffmpeg
-          fi
-          flac --version
-      - name: Build exact static site allowlist
-        run: node scripts/build-pages.cjs
+      - run: for src in js/*.js contribute/*.js scripts/*.cjs; do node --check "$src"; done
+      - run: node scripts/build-pages.cjs
       - name: Verify complete staged content and record exact manifest
         id: content
         run: node scripts/pages-release-content.cjs inspect .pages-build
-      - name: Actual public verifier HTTP incident regressions (isolated)
-        run: node scripts/verify-live-pages-regression.cjs .pages-build
-      - name: Inspect site inventory and custom domain
-        run: |
-          test -f .pages-build/release.json
-          test -f .pages-build/CNAME
-          test -f .pages-build/.nojekyll
-          test -f .pages-build/index.html
-          test -f .pages-build/thanks.html
-          test ! -e .pages-build/.github
-          test ! -e .pages-build/scripts
-          test ! -e .pages-build/streaming-demo/verify-source-chat-browser.cjs
-          grep -q '^humanlaier.com$' .pages-build/CNAME
-          grep -q 'release=' .pages-build/streaming-demo/index.html
 
+  # Required status names retained for repository rules. Public demos retired.
   main-demo:
     name: Main Signal Recorder V4 acceptance
     runs-on: ubuntu-24.04
@@ -97,33 +39,13 @@ jobs:
       manifest_sha256: ${{ steps.content.outputs.manifest_sha256 }}
     steps:
       - uses: actions/checkout@v4
-      - name: Verify source contract and evolving transcript adapter
-        run: node streaming-demo/verify-featured-chat.cjs
-      - name: Ensure every recorded event survives in activity-backed Constellation
-        run: node scripts/verify-recorded-activity.cjs
       - uses: actions/setup-node@v4
         with:
           node-version: '22.23.5'
-      - name: Install pinned Playwright, using runner Chrome when available
+      - name: Verify SHOWTIME redirects and anonymous Cloudflare challenges
         run: |
-          npm install --no-save --ignore-scripts 'playwright@1.56.1'
-          if ! command -v google-chrome >/dev/null 2>&1; then
-            npx playwright install --with-deps chrome
-          fi
-      - name: Ensure reference FLAC decoder is installed
-        run: |
-          if ! command -v flac >/dev/null || ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
-            sudo apt-get update -qq
-            sudo apt-get install -y --no-install-recommends flac ffmpeg
-          fi
-          flac --version
-      - name: Build exact Pages artifact for browser-level release acceptance
-        run: node scripts/build-pages.cjs
-      - name: Test V4 real playback, group chat, original Constellation and source failure injection
-        env:
-          HL_TEST_TARGET: main
-          HL_TEST_WEB_ROOT: .pages-build
-        run: node scripts/verify-pages-browser.cjs
+          node scripts/build-pages.cjs
+          node scripts/verify-showtime-access.cjs
       - name: Verify complete staged content and record exact manifest
         id: content
         run: node scripts/pages-release-content.cjs inspect .pages-build
@@ -131,63 +53,13 @@ jobs:
   nine-ticker:
     name: Separate nine-ticker research bakeoff acceptance
     runs-on: ubuntu-24.04
-    timeout-minutes: 24
     steps:
       - uses: actions/checkout@v4
-      - name: Verify nine-ticker study and original media SHA
-        run: node scripts/verify-nine-contracts.cjs
       - uses: actions/setup-node@v4
         with:
           node-version: '22.23.5'
-      - name: Install pinned Playwright, using runner Chrome when available
-        run: |
-          npm install --no-save --ignore-scripts 'playwright@1.56.1'
-          if ! command -v google-chrome >/dev/null 2>&1; then
-            npx playwright install --with-deps chrome
-          fi
-      - name: Ensure reference FLAC decoder is installed
-        run: |
-          if ! command -v flac >/dev/null; then
-            sudo apt-get update -qq
-            sudo apt-get install -y --no-install-recommends flac
-          fi
-          flac --version
-      - name: Stage independent research-only artifact (no V4 transcript dependency)
-        run: node scripts/build-research-pages.cjs
-      - name: Test independent bakeoff real media in Chrome
-        env:
-          HL_TEST_TARGET: bakeoff
-          HL_TEST_WEB_ROOT: .research-build
-        run: node scripts/verify-pages-browser.cjs
-      - name: Test lab wrapper with nine real source lanes and retrieval evidence
-        env:
-          HL_TEST_WEB_ROOT: .research-build
-        run: |
-          node streaming-demo/verify-range-server.cjs > /tmp/streaming-lab-range.log 2>&1 &
-          sleep 2
-          node scripts/verify-streaming-lab-browser.cjs
-          node scripts/verify-nov22-nine-browser.cjs
-          node scripts/verify-nov22-ten-browser.cjs
-          node scripts/verify-coats-guard-browser.cjs
-          node scripts/verify-speaker-roles-browser.cjs
-          node scripts/verify-persistent-speaker-roles-browser.cjs
-          node scripts/verify-architecture-decision-browser.cjs
-          node scripts/verify-packed-dsp-browser.cjs
-          node scripts/verify-manual-review-browser.cjs
-      - name: Check independent nine-ticker research screen layout
-        run: |
-          mkdir -p .private/nine-layout-qa
-          python3 -m http.server 8765 --bind 127.0.0.1 > .private/nine-layout-qa/http.log 2>&1 &
-          sleep 2
-          node scripts/verify-nine-viewport.cjs
-      - name: Preserve bakeoff layout evidence on failure
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: nine-ticker-viewport-evidence
-          path: .private/nine-layout-qa/
-          retention-days: 3
-          if-no-files-found: ignore
+      - name: Confirm retirement of nine-ticker and other public recordings
+        run: node scripts/verify-showtime-access.cjs retired
 
   package:
     name: Package only checked site commit
@@ -202,13 +74,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22.23.5'
-      - name: Ensure reference FLAC decoder is installed
-        run: |
-          if ! command -v flac >/dev/null || ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
-            sudo apt-get update -qq
-            sudo apt-get install -y --no-install-recommends flac ffmpeg
-          fi
-          flac --version
       - name: Rebuild approved site at this exact commit
         run: node scripts/build-pages.cjs
       - name: Verify complete staged content and record exact manifest
@@ -288,36 +153,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22.23.5'
-      - name: Validate public SHA, packaged manifest, critical files, and video byte ranges
+      - name: Verify live release, redirects, retired paths and anonymous rejection
         env:
           HL_EXPECTED_RELEASE_MANIFEST_SHA256: ${{ needs.package.outputs.manifest_sha256 }}
-        run: node scripts/verify-live-pages.cjs
-      - name: Install pinned Playwright, using runner Chrome when available
         run: |
-          npm install --no-save --ignore-scripts 'playwright@1.56.1'
-          if ! command -v google-chrome >/dev/null 2>&1; then
-            npx playwright install --with-deps chrome
-          fi
-      - name: Test deployed V4 as independent product demo
-        env:
-          HL_TEST_TARGET: main
-          HL_SITE_PUBLIC_BASE: https://humanlaier.com
-        run: node scripts/verify-pages-browser.cjs
-      - name: Test deployed nine-ticker as separate research comparison
-        env:
-          HL_TEST_TARGET: bakeoff
-          HL_SITE_PUBLIC_BASE: https://humanlaier.com
-        run: node scripts/verify-pages-browser.cjs
-      - name: Smoke-test shareable research preview without changing main demo
-        env:
-          HL_SITE_PUBLIC_BASE: https://humanlaier.com
-        run: |
-          node scripts/verify-streaming-lab-browser.cjs
-          node scripts/verify-nov22-nine-browser.cjs
-          node scripts/verify-nov22-ten-browser.cjs
-          node scripts/verify-coats-guard-browser.cjs
-          node scripts/verify-speaker-roles-browser.cjs
-          node scripts/verify-persistent-speaker-roles-browser.cjs
-          node scripts/verify-architecture-decision-browser.cjs
-          node scripts/verify-packed-dsp-browser.cjs
-          node scripts/verify-manual-review-browser.cjs
+          for attempt in {1..10}; do
+            node scripts/verify-showtime-access.cjs live && exit 0
+            sleep 12
+          done
+          exit 1

@@ -7,7 +7,7 @@ const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypt
 const root=path.resolve(__dirname,'..');
 const dest=path.join(root,'.pages-build');
 const allow=['index.html','thanks.html','CNAME','.nojekyll','robots.txt','sitemap.xml',
-  'assets','css','js','singlish-compare','streaming-demo','streaming-lab','contribute/index.html','contribute/session.html','contribute/app.js','contribute/style.css'];
+  'assets','css','js','singlish-compare','streaming-demo','showtime','streaming-lab','contribute/index.html','contribute/session.html','contribute/app.js','contribute/style.css'];
 const required=[
   'contribute/index.html','contribute/session.html','contribute/app.js','contribute/style.css',
   'index.html','CNAME','.nojekyll','streaming-demo/index.html',

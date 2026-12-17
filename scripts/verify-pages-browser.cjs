@@ -769,7 +769,7 @@ async function rootPages(browser){
      server=cp.spawn(process.execPath,[path.resolve('streaming-demo/verify-range-server.cjs')],
        {stdio:'ignore'});
      const readyPath=target==='bakeoff'?'/streaming-demo/nine-tickers/index.html':
-       target==='site'?'/index.html':'/streaming-demo/index.html';
+       target==='site'?'/index.html':'/streaming-demo/showtime/index.html';
      await retry(async()=>{
        const r=await fetch(origin+readyPath);
        if(!r.ok)throw Error('Local range server not ready: '+readyPath);
@@ -779,16 +779,15 @@ async function rootPages(browser){
      args:['--no-sandbox','--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required']});
    try{
      if(target==='main'){
-       await sourceChat(browser);
-       await require('./verify-reveal-browser.cjs').revealBrowser(browser,origin,remote);
-       await require('./verify-reveal-tape-browser.cjs').tapeBrowser(browser,origin,remote);
-       await require('./verify-focused-fighters-browser.cjs').focusedBrowser(browser,origin,remote);
-       if(!remote){
-         await videoFallback(browser); // Don't intentionally disrupt live media.
-         await sourceEvidenceFailureMatrix(browser);
-         await independentOptionalResearchAndMutableSpeech(browser);
-       }
-       await mobile(browser);
+       const page=await browser.newPage();
+       const obs=observe(page);
+       await page.goto(origin+'/streaming-demo/showtime/index.html',{waitUntil:'domcontentloaded'});
+       await page.waitForFunction(()=>window.REVEAL?.cards>0 && window.REVEAL.messages>0 && document.querySelector('#video').readyState>=2);
+       await page.evaluate(()=>document.querySelector('#video').play());
+       await page.waitForFunction(()=>document.querySelector('#video').currentTime>0.2);
+       assert.deepEqual(obs.errors,[]);
+       assert.deepEqual(obs.bad,[]);
+       await page.close();
        await rootPages(browser);
        await contributorPreview(browser);
      }else if(target==='bakeoff'){

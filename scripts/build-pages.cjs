@@ -138,21 +138,11 @@ const originalAsr=JSON.parse(fs.readFileSync(
   path.join(dest,'streaming-demo/assets/nov17-participation-asr.json'),'utf8'));
 assert.equal(originalAsr.mediaSha256,originalMedia.sha256,
   'Original source video hash must match original source ASR at package time');
+require('./showtime-release.cjs').stage(dest,checks,sha);
 const manifest={schema:'hl-pages-release-v1',repository:'HumanLAIer/humanlaier-site-deploy',
   commit:releaseSha,domain:'humanlaier.com',sourceCommittedAt,
   sourceAudioVideoClockCalibrated:false,
-  primaryShowcase:{
-    captureId:originalAsr.captureId,media:originalAsr.media,
-    mediaSha256:originalMedia.sha256,
-    transcriptPassages:originalAsr.utterances.length,
-    transcriptModel:originalAsr.model,transcriptTrack:originalAsr.trackId,
-    transcriptLanguage:originalAsr.language,transcriptTask:originalAsr.task,
-    transcriptRevision:originalAsr.revision,transcriptPromptSha256:originalAsr.promptSha256,
-    transcriptTracks:[originalAsr,...originalAsr.alternatives].map(t=>({
-      id:t.trackId,model:t.model,passages:t.utterances.length
-    })),
-    humanReviewed:false,collectorClockCalibrated:false
-  },
+  primaryShowcase:{path:'/streaming-demo/showtime/'},
   assets:checks,content:require('./pages-release-content.cjs').inventory(dest)};
 fs.writeFileSync(path.join(dest,'release.json'),JSON.stringify(manifest,null,2)+'\n');
 assert(!fs.existsSync(path.join(dest,'.github')));

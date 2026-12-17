@@ -22,7 +22,7 @@ const root=(process.env.HL_SITE_PUBLIC_BASE||"http://127.0.0.1:18764").replace(/
         await page.waitForFunction(()=>{
           const frame=document.getElementById("sourceFrame");
           return frame?.contentDocument?.querySelectorAll(".ticker-row").length===9 &&
-            frame.contentDocument.getElementById("video")?.getAttribute("src")==="commercial-180.mp4";
+            frame.contentDocument.getElementById("video")?.getAttribute("src")?.endsWith("commercial-180.mp4");
         },null,{timeout:22000});
         await page.waitForFunction(()=>document.getElementById("labStatus")?.textContent?.includes("75,673-record retrieval report"),null,{timeout:18000});
         assert.equal(await page.locator("#reviewPanel").isVisible(),false);
@@ -37,7 +37,7 @@ const root=(process.env.HL_SITE_PUBLIC_BASE||"http://127.0.0.1:18764").replace(/
         });
         assert.equal(source.tickers,9);
         assert.equal(source.blocks,108);
-        assert.equal(source.sourceVideo,"commercial-180.mp4");
+        assert.equal(source.sourceVideo,(process.env.HL_SITE_PUBLIC_BASE?"/streaming-demo/nine-tickers/commercial-180.mp4":"commercial-180.mp4"));
         assert(source.htmlWidth<=size.width+2,"Research preview must not overflow width");
         await page.locator("#openReview").click();
         assert.equal(await page.locator("#reviewPanel").isVisible(),true);

@@ -11,9 +11,7 @@ const staged=path.resolve(process.argv[2]||'.pages-build');
 const base=JSON.parse(fs.readFileSync(path.join(staged,'release.json')));
 const prefix='streaming-lab/dsp-analysis-nov22/';
 const dspName=prefix+'audio-inputs.json';
-const app='streaming-demo/focused-fighters/app.js';
-const asrName='streaming-demo/assets/nov17-participation-asr.json';
-const videoName='streaming-demo/assets/nov17-participation.mp4';
+const app='streaming-demo/showtime-20261216-v3/app.js';
 const files=new Map();
 for(const name of Object.keys(base.assets)){
  let bytes=Buffer.from('synthetic fixture '+name);
@@ -25,12 +23,6 @@ for(const name of Object.keys(base.assets)){
  files.set(name,bytes);
 }
 files.set('index.html',Buffer.from('<html>humanlaier</html>'));
-files.set('streaming-demo/featured-bootstrap.js',Buffer.from('video-manifest.json'));
-if(!files.has('streaming-demo/featured-evidence.js'))files.set('streaming-demo/featured-evidence.js',Buffer.from('fixture'));
-const asr=JSON.parse(fs.readFileSync(path.join(staged,asrName)));
-asr.mediaSha256=sha(files.get(videoName));
-for(const track of [asr,...asr.alternatives])track.utterances=track.utterances.map(()=>({}));
-files.set(asrName,json(asr));
 const dsp=JSON.parse(fs.readFileSync(path.join(staged,dspName)));
 const dspPaths=Object.values(dsp.assets).map(a=>{
  const name=prefix+a.file,b=files.get(name);
@@ -41,7 +33,7 @@ assert(dspPaths.length>0);
 files.set(dspName,json(dsp));
 function manifest(){
  const m=structuredClone(base);
- m.primaryShowcase.mediaSha256=asr.mediaSha256;
+ 
  for(const name of Object.keys(m.assets)){
   const b=files.get(name);assert(b,'Fixture asset missing '+name);
   m.assets[name]={sha256:sha(b),bytes:b.length};
@@ -80,7 +72,7 @@ async function run(){
   files.set(app,Buffer.alloc(original.length,0xff));
   await assert.rejects(verify,/Stale production asset/); // changed bytes alone, same length
   files.delete(app);
-  await assert.rejects(verify,/Reveal file missing/);
+  await assert.rejects(verify,/Missing production file/);
   files.set(app,original);
   const absent=structuredClone(baseline);delete absent.assets[app];
   returned=json(absent);process.env.HL_EXPECTED_RELEASE_MANIFEST_SHA256=sha(returned);

@@ -86,7 +86,7 @@ jobs:
           test ! -e .pages-build/scripts
           test ! -e .pages-build/streaming-demo/verify-source-chat-browser.cjs
           grep -q '^humanlaier.com$' .pages-build/CNAME
-          grep -q 'release=' .pages-build/streaming-demo/index.html
+          test -f .pages-build/streaming-demo/showtime/index.html
 
   main-demo:
     name: Main Signal Recorder V4 acceptance
